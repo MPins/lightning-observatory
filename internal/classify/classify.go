@@ -126,6 +126,17 @@ var defaultPolicies = []struct {
 	{72, 0, LDK, "LDK default"},
 }
 
+// IsDefaultPolicy reports whether p has one of impl's default
+// (cltv_expiry_delta, ppm) pairs.
+func IsDefaultPolicy(impl Implementation, p graph.Policy) bool {
+	for _, d := range defaultPolicies {
+		if d.impl == impl && p.TimeLockDelta == d.delta && p.FeeRatePPM == d.ppm {
+			return true
+		}
+	}
+	return false
+}
+
 // policy picks the implementation whose defaults most of the node's own
 // policies match; CLN's two profiles count together. A tie decides nothing.
 func (r *Result) policy(pk graph.PubKey, channels iter.Seq[graph.Channel]) Implementation {

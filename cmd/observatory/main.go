@@ -7,6 +7,8 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"strings"
@@ -14,12 +16,14 @@ import (
 	"time"
 
 	"github.com/MPins/lightning-observatory/internal/graph"
+	"github.com/MPins/lightning-observatory/internal/metrics"
 	"github.com/MPins/lightning-observatory/internal/source/lnd"
 	"github.com/MPins/lightning-observatory/internal/version"
 )
 
 const usage = `observatory keeps the public Lightning graph in memory, read from an
-lnd node over gRPC, and logs its size. Metrics for Prometheus are coming.
+lnd node over gRPC, classifies its nodes by implementation and serves
+metrics about it for Prometheus at /metrics.
 
 Usage:
   observatory --lnd.tlscert FILE --lnd.macaroon FILE [flags]
@@ -39,6 +43,7 @@ func main() {
 		logEvery    = flag.Duration("log-interval", time.Minute, "how often to log the graph size")
 		// lnd prunes zombie channels hourly without telling the stream.
 		refreshEvery = flag.Duration("refresh-interval", time.Hour, "how often to replace the graph with a new snapshot")
+		metricsAddr  = flag.String("metrics.listen", "localhost:9850", "address to serve /metrics on")
 	)
 	flag.StringVar(&cfg.Host, "lnd.host", "localhost:10009", "lnd gRPC address")
 	flag.StringVar(&cfg.TLSCertPath, "lnd.tlscert", "", "path to lnd's tls.cert (required)")
@@ -71,14 +76,23 @@ func main() {
 	// Ctrl-C and SIGTERM cancel ctx so run can return and clean up.
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := run(ctx, cfg, *logEvery, *refreshEvery); err != nil {
+	if err := run(ctx, cfg, *metricsAddr, *logEvery, *refreshEvery); err != nil {
 		slog.Error("observatory stopped", "err", err)
 		os.Exit(1)
 	}
 }
 
-func run(ctx context.Context, cfg lnd.Config, logEvery, refreshEvery time.Duration) error {
-	slog.Info("starting", "version", version.Get().String(), "lnd", cfg.Host)
+func run(ctx context.Context, cfg lnd.Config, metricsAddr string, logEvery, refreshEvery time.Duration) error {
+	build := version.Get()
+	slog.Info("starting", "version", build.String(), "lnd", cfg.Host)
+
+	// Listen before loading the graph, so a busy port fails at once, but
+	// serve only after: a scrape before then would see an empty graph.
+	ln, err := net.Listen("tcp", metricsAddr)
+	if err != nil {
+		return fmt.Errorf("metrics: %w", err)
+	}
+	defer ln.Close()
 
 	src, err := lnd.Dial(cfg)
 	if err != nil {
@@ -92,6 +106,16 @@ func run(ctx context.Context, cfg lnd.Config, logEvery, refreshEvery time.Durati
 	}
 	logSize(g, "graph loaded")
 	tr := graph.NewTracker(g)
+	st := stats{lastRefresh: time.Now()}
+
+	// The graph is not safe for concurrent use, so a scrape asks this loop
+	// for the metrics instead of reading the graph itself.
+	scrapes := make(chan chan []byte)
+	srv := &http.Server{Handler: metricsHandler(scrapes), ReadHeaderTimeout: 10 * time.Second}
+	serveErr := make(chan error, 1)
+	go func() { serveErr <- srv.Serve(ln) }()
+	defer srv.Close()
+	slog.Info("serving metrics", "addr", "http://"+ln.Addr().String()+"/metrics")
 
 	type snapResult struct {
 		snap graph.Snapshot
@@ -113,6 +137,7 @@ func run(ctx context.Context, cfg lnd.Config, logEvery, refreshEvery time.Durati
 				return fmt.Errorf("lnd graph stream closed")
 			}
 			tr.Apply(u)
+			st.updates[updateType(u)]++
 
 		case <-refreshTick.C:
 			if tr.Refreshing() {
@@ -127,11 +152,22 @@ func run(ctx context.Context, cfg lnd.Config, logEvery, refreshEvery time.Durati
 		case r := <-snaps:
 			if r.err != nil {
 				tr.AbortRefresh()
+				st.refreshFailures++
 				slog.Error("graph refresh failed; keeping the current graph", "err", r.err)
 				continue
 			}
 			tr.FinishRefresh(r.snap)
+			st.lastRefresh = time.Now()
 			logSize(tr.Graph(), "graph refreshed")
+
+		case reply := <-scrapes:
+			fams := metrics.FromGraph(tr.Graph(), time.Now())
+			fams = append(fams, st.families()...)
+			fams = append(fams, metrics.BuildInfo(build))
+			reply <- metrics.Encode(fams)
+
+		case err := <-serveErr:
+			return fmt.Errorf("metrics: %w", err)
 
 		case <-logTick.C:
 			logSize(tr.Graph(), "graph")
@@ -144,4 +180,70 @@ func run(ctx context.Context, cfg lnd.Config, logEvery, refreshEvery time.Durati
 
 func logSize(g *graph.Graph, msg string) {
 	slog.Info(msg, "nodes", g.NodeCount(), "channels", g.ChannelCount())
+}
+
+// metricsHandler serves /metrics by sending a reply channel to the main
+// loop and writing what comes back.
+func metricsHandler(scrapes chan<- chan []byte) http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
+		reply := make(chan []byte, 1)
+		select {
+		case scrapes <- reply:
+		case <-r.Context().Done():
+			return
+		}
+		select {
+		case body := <-reply:
+			w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+			w.Write(body)
+		case <-r.Context().Done():
+		}
+	})
+	return mux
+}
+
+// stats are the observatory's own metrics, kept by the main loop.
+type stats struct {
+	updates         [3]float64 // by updateTypes
+	refreshFailures float64
+	lastRefresh     time.Time
+}
+
+var updateTypes = [...]string{"node", "policy", "closed"}
+
+func updateType(u graph.Update) int {
+	switch u.(type) {
+	case graph.NodeUpdate:
+		return 0
+	case graph.PolicyUpdate:
+		return 1
+	default:
+		return 2
+	}
+}
+
+func (s *stats) families() []metrics.Family {
+	updates := metrics.Family{
+		Name: "observatory_updates_total",
+		Help: "Updates received from the source's stream, by type.",
+		Kind: metrics.Counter,
+	}
+	for i, t := range updateTypes {
+		updates.Samples = append(updates.Samples, metrics.Sample{
+			Labels: []metrics.Label{{Name: "type", Value: t}}, Value: s.updates[i]})
+	}
+	return []metrics.Family{
+		updates,
+		{
+			Name: "observatory_refresh_failures_total",
+			Help: "Periodic snapshots that failed; the graph was kept.",
+			Kind: metrics.Counter, Samples: []metrics.Sample{{Value: s.refreshFailures}},
+		},
+		{
+			Name: "observatory_last_refresh_timestamp_seconds",
+			Help: "Unix time the graph was last built from a full snapshot.",
+			Kind: metrics.Gauge, Samples: []metrics.Sample{{Value: float64(s.lastRefresh.Unix())}},
+		},
+	}
 }

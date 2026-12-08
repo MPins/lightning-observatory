@@ -33,3 +33,16 @@ change; `v0.1.0` closes phase 1 of the [roadmap](docs/roadmap.md).
 - `observatory --help` describes the command with a usage line and an
   example; a missing `--lnd.tlscert` or `--lnd.macaroon` is reported by
   name, with the help, and exits with status 2.
+- `/metrics` for Prometheus (`--metrics.listen`, default
+  `localhost:9850`), recomputed from the graph on each scrape: nodes by
+  implementation and classifier layer, classifier conflicts, capacity,
+  feature bits by nodes and capacity, a histogram of `channel_update` ages,
+  active nodes, disabled channel directions, nodes on default fees and
+  `cltv_expiry_delta`, capacity of the top 10/50/100 nodes and the nodes
+  holding half of it, channels and network capacity, `observatory_build_info`,
+  and the observatory's own update, refresh-failure and last-refresh
+  metrics. A node's capacity counts each of its channels, so a channel
+  counts for both of its nodes. The text format is written by
+  `internal/metrics`, with no Prometheus library.
+- `regtest/check.sh` also compares `/metrics` with `lncli describegraph`
+  and runs `promtool check metrics` on it.

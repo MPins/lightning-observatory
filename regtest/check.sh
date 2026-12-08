@@ -3,9 +3,10 @@
 # network, the number of nodes the observatory sees must equal
 # `lncli describegraph | jq '.nodes | length'` after the snapshot, after a
 # change that arrives through the update stream, and after a periodic
-# snapshot replaces the graph.
+# snapshot replaces the graph. /metrics must show the same counts and pass
+# `promtool check metrics`.
 #
-# Usage: regtest/check.sh   (from the repository root; needs Docker and jq)
+# Usage: regtest/check.sh   (from the repository root; needs Docker, jq and curl)
 # Leaves nothing running: the network is removed on exit.
 set -euo pipefail
 
@@ -63,11 +64,12 @@ wait_for "channel in alice's graph" bash -c "$(declare -f lncli graph_counts); \
 "${compose[@]}" cp alice:/root/.lnd/data/chain/bitcoin/regtest/readonly.macaroon "$work/readonly.macaroon"
 (cd .. && go build -o "$work/observatory" ./cmd/observatory)
 
-# start_obs <log> <refresh interval>: run an observatory against alice.
+# start_obs <log> <refresh interval> <metrics port>: run an observatory
+# against alice.
 start_obs() {
 	"$work/observatory" --lnd.host localhost:10009 --lnd.tlscert "$work/tls.cert" \
 		--lnd.macaroon "$work/readonly.macaroon" --log-interval 1s \
-		--refresh-interval "$2" >"$1" 2>&1 &
+		--refresh-interval "$2" --metrics.listen "localhost:$3" >"$1" 2>&1 &
 	obs_pids+=($!)
 }
 
@@ -88,7 +90,7 @@ check() {
 # The first observatory never refreshes during the run, so the second
 # channel can only reach it through the stream.
 echo "== starting the observatory against alice"
-start_obs "$work/obs.log" 1h
+start_obs "$work/obs.log" 1h 9851
 check "snapshot" "$work/obs.log"
 
 echo "== opening a second channel, seen only through the update stream"
@@ -102,8 +104,25 @@ if grep -q "graph refreshed" "$work/obs.log"; then
 	exit 1
 fi
 
+echo "== checking /metrics"
+curl -sf localhost:9851/metrics >"$work/metrics.txt"
+read -r want_nodes want_edges < <(graph_counts)
+got_nodes=0
+while read -r v; do got_nodes=$((got_nodes + v)); done \
+	< <(grep '^observatory_nodes{' "$work/metrics.txt" | cut -d' ' -f2)
+got_edges=$(grep '^observatory_channels ' "$work/metrics.txt" | cut -d' ' -f2)
+if [[ $got_nodes != "$want_nodes" || $got_edges != "$want_edges" ]]; then
+	echo "/metrics has $got_nodes nodes and $got_edges channels;" \
+		"lncli has $want_nodes and $want_edges" >&2
+	exit 1
+fi
+echo "ok: metrics: /metrics has $got_nodes nodes and $got_edges channels"
+docker run --rm -i --quiet --entrypoint promtool prom/prometheus:v3.5.0 check metrics \
+	<"$work/metrics.txt"
+echo "ok: promtool check metrics"
+
 echo "== starting a second observatory that refreshes every 2 s"
-start_obs "$work/refresh.log" 2s
+start_obs "$work/refresh.log" 2s 9852
 wait_for "a graph refresh" grep -q "graph refreshed" "$work/refresh.log"
 check "refresh" "$work/refresh.log"
 
