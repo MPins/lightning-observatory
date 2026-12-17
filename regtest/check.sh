@@ -3,8 +3,9 @@
 # network, the number of nodes the observatory sees must equal
 # `lncli describegraph | jq '.nodes | length'` after the snapshot, after a
 # change that arrives through the update stream, and after a periodic
-# snapshot replaces the graph. /metrics must show the same counts and pass
-# `promtool check metrics`.
+# snapshot replaces the graph. /metrics must show the same counts, place an
+# address bob announces in the country and AS of the small DB-IP files next
+# to this script, and pass `promtool check metrics`.
 #
 # Usage: regtest/check.sh   (from the repository root; needs Docker, jq and curl)
 # Leaves nothing running: the network is removed on exit.
@@ -69,7 +70,8 @@ wait_for "channel in alice's graph" bash -c "$(declare -f lncli graph_counts); \
 start_obs() {
 	"$work/observatory" --lnd.host localhost:10009 --lnd.tlscert "$work/tls.cert" \
 		--lnd.macaroon "$work/readonly.macaroon" --log-interval 1s \
-		--refresh-interval "$2" --metrics.listen "localhost:$3" >"$1" 2>&1 &
+		--refresh-interval "$2" --metrics.listen "localhost:$3" \
+		--geo.country geo-country.csv --geo.asn geo-asn.csv >"$1" 2>&1 &
 	obs_pids+=($!)
 }
 
@@ -104,8 +106,22 @@ if grep -q "graph refreshed" "$work/obs.log"; then
 	exit 1
 fi
 
+# bob announces it: lnd stores its own announcement without notifying its
+# graph stream (server.go, updateAndBroadcastSelfNode), so alice's own
+# would only show after a refresh. bob's reaches alice by gossip.
+echo "== announcing an address for bob (TEST-NET-2, DE and AS64496 in geo-*.csv)"
+lncli bob peers updatenodeannouncement --address_add 198.51.100.7:9735 >/dev/null
+wait_for "bob's address in /metrics" bash -c "curl -sf localhost:9851/metrics | grep -qx \
+	'observatory_country_nodes{country=\"DE\"} 1'"
+echo "ok: location: bob counted in country DE"
+
 echo "== checking /metrics"
 curl -sf localhost:9851/metrics >"$work/metrics.txt"
+if ! grep -qx 'observatory_asn_nodes{asn="64496",as_org="Example Net, regtest"} 1' "$work/metrics.txt"; then
+	grep '^observatory_asn_' "$work/metrics.txt" >&2
+	echo "bob is not in AS64496" >&2
+	exit 1
+fi
 read -r want_nodes want_edges < <(graph_counts)
 got_nodes=0
 while read -r v; do got_nodes=$((got_nodes + v)); done \

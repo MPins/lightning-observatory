@@ -2,11 +2,15 @@ package metrics
 
 import (
 	"cmp"
+	"net"
+	"net/netip"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/MPins/lightning-observatory/internal/classify"
+	"github.com/MPins/lightning-observatory/internal/geo"
 	"github.com/MPins/lightning-observatory/internal/graph"
 	"github.com/MPins/lightning-observatory/internal/version"
 )
@@ -39,21 +43,34 @@ var ageBuckets = []float64{3600, 86400, 7 * 86400, 14 * 86400}
 // tops are the node counts of the concentration metric.
 var tops = []int{10, 50, 100}
 
+// Geo holds the DB-IP tables for the location metrics. A nil table leaves
+// its metrics out.
+type Geo struct {
+	Countries *geo.Table[string]
+	ASNs      *geo.Table[geo.AS]
+}
+
 // FromGraph computes the graph metrics at time now. A node's capacity is
 // the sum of its channels, so a channel counts for both of its nodes.
-func FromGraph(g *graph.Graph, now time.Time) []Family {
+func FromGraph(g *graph.Graph, now time.Time, loc Geo) []Family {
 	var (
-		nodes     = newVec("implementation", "layer")
-		conflicts = newVec("implementation")
-		capacity  = newVec("implementation")
-		featNodes = newVec("bit", "implementation")
-		featCap   = newVec("bit", "implementation")
-		active    = newVec("implementation")
-		defaults  = newVec("implementation")
-		policies  = newVec("disabled")
-		ages      = make(map[classify.Implementation]*histogram)
-		implOf    = make(map[graph.PubKey]classify.Implementation, g.NodeCount())
-		nodeCaps  []float64
+		reachNodes = newVec("network")
+		reachCap   = newVec("network")
+		ctryNodes  = newVec("country")
+		ctryCap    = newVec("country")
+		asnNodes   = newVec("asn", "as_org")
+		asnCap     = newVec("asn", "as_org")
+		nodes      = newVec("implementation", "layer")
+		conflicts  = newVec("implementation")
+		capacity   = newVec("implementation")
+		featNodes  = newVec("bit", "implementation")
+		featCap    = newVec("bit", "implementation")
+		active     = newVec("implementation")
+		defaults   = newVec("implementation")
+		policies   = newVec("disabled")
+		ages       = make(map[classify.Implementation]*histogram)
+		implOf     = make(map[graph.PubKey]classify.Implementation, g.NodeCount())
+		nodeCaps   []float64
 	)
 	for _, impl := range implementations {
 		for _, v := range []*vec{conflicts, capacity, active, defaults} {
@@ -63,6 +80,10 @@ func FromGraph(g *graph.Graph, now time.Time) []Family {
 	}
 	policies.add(0, "false")
 	policies.add(0, "true")
+	for _, n := range []string{"tor", "clearnet", "both", "none"} {
+		reachNodes.add(0, n)
+		reachCap.add(0, n)
+	}
 
 	for n := range g.Nodes() {
 		r := classify.Classify(n, g.ChannelsOf(n.PubKey))
@@ -109,6 +130,29 @@ func FromGraph(g *graph.Graph, now time.Time) []Family {
 		if own > 0 && allDefault {
 			defaults.add(1, impl)
 		}
+
+		network, ips := reachability(n.Addresses)
+		reachNodes.add(1, network)
+		reachCap.add(float64(sats), network)
+		if loc.Countries != nil {
+			// An address outside the table counts as DB-IP's unknown country.
+			for _, c := range distinct(ips, func(ip netip.Addr) (string, bool) {
+				if c, ok := loc.Countries.Lookup(ip); ok {
+					return c, true
+				}
+				return geo.Unknown, true
+			}) {
+				ctryNodes.add(1, c)
+				ctryCap.add(float64(sats), c)
+			}
+		}
+		if loc.ASNs != nil {
+			for _, as := range distinct(ips, loc.ASNs.Lookup) {
+				n := strconv.FormatUint(uint64(as.Number), 10)
+				asnNodes.add(1, n, as.Org)
+				asnCap.add(float64(sats), n, as.Org)
+			}
+		}
 	}
 
 	var networkSats int64
@@ -133,7 +177,7 @@ func FromGraph(g *graph.Graph, now time.Time) []Family {
 		}
 	}
 
-	return []Family{
+	fams := []Family{
 		nodes.family("observatory_nodes",
 			"Nodes by implementation and the classifier layer that decided it.", Gauge),
 		conflicts.family("observatory_classifier_conflicts",
@@ -157,7 +201,66 @@ func FromGraph(g *graph.Graph, now time.Time) []Family {
 		single("observatory_channels", "Channels in the graph.", Gauge, float64(g.ChannelCount())),
 		single("observatory_network_capacity_sats",
 			"Capacity of all channels, each counted once.", Gauge, float64(networkSats)),
+		reachNodes.family("observatory_reachability_nodes",
+			"Nodes by the networks of their announced addresses: tor, clearnet (IP or DNS name), both or none.", Gauge),
+		reachCap.family("observatory_reachability_capacity_sats",
+			"Capacity of the nodes in each reachability group. A channel counts for both of its nodes.", Gauge),
 	}
+	if loc.Countries != nil {
+		fams = append(fams,
+			ctryNodes.family("observatory_country_nodes",
+				"Nodes with a clearnet IP in each country (DB-IP Lite; ZZ is unknown). A node with IPs in two countries counts in both.", Gauge),
+			ctryCap.family("observatory_country_capacity_sats",
+				"Capacity of the nodes with a clearnet IP in each country. A node counts in each of its countries, and a channel for both of its nodes.", Gauge))
+	}
+	if loc.ASNs != nil {
+		fams = append(fams,
+			asnNodes.family("observatory_asn_nodes",
+				"Nodes with a clearnet IP in each autonomous system (DB-IP Lite). A node with IPs in two systems counts in both.", Gauge),
+			asnCap.family("observatory_asn_capacity_sats",
+				"Capacity of the nodes with a clearnet IP in each autonomous system. A node counts in each of its systems, and a channel for both of its nodes.", Gauge))
+	}
+	return fams
+}
+
+// reachability sorts a node's "host:port" addresses into Tor and clearnet
+// and returns the clearnet IPs. A DNS name is clearnet but has no IP.
+func reachability(addrs []string) (network string, ips []netip.Addr) {
+	var tor, clearnet bool
+	for _, a := range addrs {
+		host, _, err := net.SplitHostPort(a)
+		if err != nil {
+			host = a
+		}
+		if strings.HasSuffix(host, ".onion") {
+			tor = true
+			continue
+		}
+		clearnet = true
+		if ip, err := netip.ParseAddr(host); err == nil {
+			ips = append(ips, ip)
+		}
+	}
+	switch {
+	case tor && clearnet:
+		return "both", ips
+	case tor:
+		return "tor", ips
+	case clearnet:
+		return "clearnet", ips
+	}
+	return "none", ips
+}
+
+// distinct looks up each IP and returns the values found, each once.
+func distinct[T comparable](ips []netip.Addr, lookup func(netip.Addr) (T, bool)) []T {
+	var out []T
+	for _, ip := range ips {
+		if v, ok := lookup(ip); ok && !slices.Contains(out, v) {
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
 // BuildInfo is a constant 1 labeled with the running build.

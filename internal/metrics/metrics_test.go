@@ -77,7 +77,7 @@ func parse(t *testing.T, text []byte) map[string]float64 {
 }
 
 func TestFromGraph(t *testing.T) {
-	got := parse(t, Encode(FromGraph(testGraph(t), now)))
+	got := parse(t, Encode(FromGraph(testGraph(t), now, Geo{})))
 	const day = 86400
 	want := map[string]float64{
 		`observatory_nodes{implementation="lnd",layer="features"}`:         1,
@@ -142,7 +142,7 @@ func TestInactiveAndConflict(t *testing.T) {
 	g.AddChannel(graph.Channel{ID: 1, Node1: a, Node2: b, CapacitySat: 100,
 		Node1Policy: policy(144, 200, 48*time.Hour, false)})
 
-	got := parse(t, Encode(FromGraph(g, now)))
+	got := parse(t, Encode(FromGraph(g, now, Geo{})))
 	for k, w := range map[string]float64{
 		`observatory_classifier_conflicts{implementation="lnd"}`: 1,
 		`observatory_active_nodes{implementation="lnd"}`:         0,
@@ -156,7 +156,7 @@ func TestInactiveAndConflict(t *testing.T) {
 }
 
 func TestEmptyGraph(t *testing.T) {
-	got := parse(t, Encode(FromGraph(graph.New(), now)))
+	got := parse(t, Encode(FromGraph(graph.New(), now, Geo{})))
 	if v, ok := got[`observatory_nodes_holding_half_capacity`]; !ok || v != 0 {
 		t.Errorf("half holders = %v, %v; want 0", v, ok)
 	}
@@ -217,6 +217,6 @@ func BenchmarkFromGraph(b *testing.B) {
 	}
 	b.ResetTimer()
 	for b.Loop() {
-		Encode(FromGraph(g, now))
+		Encode(FromGraph(g, now, Geo{}))
 	}
 }

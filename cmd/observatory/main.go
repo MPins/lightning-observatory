@@ -11,10 +11,12 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"strings"
 	"syscall"
 	"time"
 
+	"github.com/MPins/lightning-observatory/internal/geo"
 	"github.com/MPins/lightning-observatory/internal/graph"
 	"github.com/MPins/lightning-observatory/internal/metrics"
 	"github.com/MPins/lightning-observatory/internal/source/lnd"
@@ -31,7 +33,13 @@ Usage:
 Example:
   observatory --lnd.host localhost:10009 \
     --lnd.tlscert ~/.lnd/tls.cert \
-    --lnd.macaroon ~/.lnd/data/chain/bitcoin/mainnet/readonly.macaroon
+    --lnd.macaroon ~/.lnd/data/chain/bitcoin/mainnet/readonly.macaroon \
+    --geo.country dbip-country-lite-2026-12.csv.gz \
+    --geo.asn dbip-asn-lite-2026-12.csv.gz
+
+Node location comes from the DB-IP Lite files (https://db-ip.com/db/lite.php,
+CC BY 4.0), read once at startup; restart to use a newer month. Without
+them, the country and ASN metrics are left out.
 
 Flags:
 `
@@ -44,6 +52,8 @@ func main() {
 		// lnd prunes zombie channels hourly without telling the stream.
 		refreshEvery = flag.Duration("refresh-interval", time.Hour, "how often to replace the graph with a new snapshot")
 		metricsAddr  = flag.String("metrics.listen", "localhost:9850", "address to serve /metrics on")
+		geoCountry   = flag.String("geo.country", "", "path to a DB-IP Lite country CSV file, gzipped or not")
+		geoASN       = flag.String("geo.asn", "", "path to a DB-IP Lite ASN CSV file, gzipped or not")
 	)
 	flag.StringVar(&cfg.Host, "lnd.host", "localhost:10009", "lnd gRPC address")
 	flag.StringVar(&cfg.TLSCertPath, "lnd.tlscert", "", "path to lnd's tls.cert (required)")
@@ -76,13 +86,41 @@ func main() {
 	// Ctrl-C and SIGTERM cancel ctx so run can return and clean up.
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := run(ctx, cfg, *metricsAddr, *logEvery, *refreshEvery); err != nil {
+	loc, err := loadGeo(*geoCountry, *geoASN)
+	if err == nil {
+		err = run(ctx, cfg, loc, *metricsAddr, *logEvery, *refreshEvery)
+	}
+	if err != nil {
 		slog.Error("observatory stopped", "err", err)
 		os.Exit(1)
 	}
 }
 
-func run(ctx context.Context, cfg lnd.Config, metricsAddr string, logEvery, refreshEvery time.Duration) error {
+// loadGeo reads the DB-IP tables whose paths are set.
+func loadGeo(countryPath, asnPath string) (metrics.Geo, error) {
+	var (
+		loc metrics.Geo
+		err error
+	)
+	if countryPath != "" {
+		if loc.Countries, err = geo.LoadCountries(countryPath); err != nil {
+			return loc, err
+		}
+		slog.Info("country database loaded", "ranges", loc.Countries.Len())
+	}
+	if asnPath != "" {
+		if loc.ASNs, err = geo.LoadASNs(asnPath); err != nil {
+			return loc, err
+		}
+		slog.Info("ASN database loaded", "ranges", loc.ASNs.Len())
+	}
+	// Parsing leaves about twice the tables' size in garbage; give it back
+	// now rather than keep it until the heap grows again.
+	debug.FreeOSMemory()
+	return loc, nil
+}
+
+func run(ctx context.Context, cfg lnd.Config, loc metrics.Geo, metricsAddr string, logEvery, refreshEvery time.Duration) error {
 	build := version.Get()
 	slog.Info("starting", "version", build.String(), "lnd", cfg.Host)
 
@@ -161,7 +199,7 @@ func run(ctx context.Context, cfg lnd.Config, metricsAddr string, logEvery, refr
 			logSize(tr.Graph(), "graph refreshed")
 
 		case reply := <-scrapes:
-			fams := metrics.FromGraph(tr.Graph(), time.Now())
+			fams := metrics.FromGraph(tr.Graph(), time.Now(), loc)
 			fams = append(fams, st.families()...)
 			fams = append(fams, metrics.BuildInfo(build))
 			reply <- metrics.Encode(fams)

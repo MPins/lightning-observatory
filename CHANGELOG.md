@@ -46,3 +46,10 @@ change; `v0.1.0` closes phase 1 of the [roadmap](docs/roadmap.md).
   `internal/metrics`, with no Prometheus library.
 - `regtest/check.sh` also compares `/metrics` with `lncli describegraph`
   and runs `promtool check metrics` on it.
+- Reachability metrics: nodes and capacity announcing Tor only, clearnet
+  only, both or no address.
+- Node location from the DB-IP Lite files (`--geo.country`, `--geo.asn`,
+  CSV or `.csv.gz`, read at startup; CC BY 4.0): nodes and capacity per
+  country and per autonomous system (number and organization). A node
+  with addresses in two countries or systems counts in each. No address
+  is sent anywhere. Without the flags these metrics are left out.

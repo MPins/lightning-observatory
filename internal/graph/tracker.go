@@ -2,9 +2,10 @@ package graph
 
 // Tracker holds the current graph and replaces it with a fresh snapshot
 // from time to time. lnd's stream does not report every removal (zombie
-// channels and orphan nodes are pruned silently) and may deliver
-// notifications out of order, so a graph fed only by the stream drifts; a
-// periodic snapshot brings it back.
+// channels and orphan nodes are pruned silently) nor changes to the lnd
+// node's own announcement, and may deliver notifications out of order, so
+// a graph fed only by the stream drifts; a periodic snapshot brings it
+// back.
 //
 // The stream keeps running during a refresh. Updates that arrive while the
 // snapshot is being fetched are applied to the current graph and also
