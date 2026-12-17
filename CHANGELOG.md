@@ -53,3 +53,10 @@ change; `v0.1.0` closes phase 1 of the [roadmap](docs/roadmap.md).
   country and per autonomous system (number and organization). A node
   with addresses in two countries or systems counts in each. No address
   is sent anywhere. Without the flags these metrics are left out.
+- Prometheus alert rules in `prometheus/alerts.yml`, each comparing with
+  a week earlier: active nodes down more than 10% (in total and per
+  implementation), disabled channel directions up more than 5 points,
+  network capacity changed more than 10%, update rate over 3 times or under
+  a third; plus the observatory down and the graph not refreshed for 3
+  hours. `prometheus/alerts_test.yml` tests each threshold with
+  `promtool test rules`.

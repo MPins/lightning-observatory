@@ -1,0 +1,115 @@
+# Alert rules for the Lightning Observatory. Each graph rule compares the
+# current value with the same moment a week earlier (offset 1w), so it needs
+# a week of history before it can fire. The scrape job must be named
+# "observatory".
+#
+# Check:  docker run --rm -v "$PWD/prometheus:/p:ro" --entrypoint promtool \
+#           prom/prometheus:v3.5.0 check rules /p/alerts.yml
+# Test:   ... prom/prometheus:v3.5.0 test rules /p/alerts_test.yml
+groups:
+  - name: observatory-graph
+    rules:
+      - alert: ActiveNodesDrop
+        expr: |
+          sum(observatory_active_nodes)
+            < 0.9 * sum(observatory_active_nodes offset 1w)
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: Active nodes fell more than 10% from a week ago.
+          description: >-
+            Fewer nodes are refreshing their channel_updates. Check whether
+            one implementation or one country accounts for the drop.
+
+      - alert: ActiveNodesDropByImplementation
+        expr: |
+          observatory_active_nodes
+            < 0.9 * (observatory_active_nodes offset 1w)
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: Active {{ $labels.implementation }} nodes fell more than 10% from a week ago.
+          description: >-
+            A bug or a release of one implementation may be taking its nodes
+            offline, or a change in its defaults may be moving nodes to
+            another class (see observatory_classifier_conflicts).
+
+      - alert: DisabledChannelsJump
+        expr: |
+          (
+              sum(observatory_channel_policies{disabled="true"})
+            / sum(observatory_channel_policies)
+          )
+          - (
+              sum(observatory_channel_policies{disabled="true"} offset 1w)
+            / sum(observatory_channel_policies offset 1w)
+          )
+          > 0.05
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: The share of disabled channel directions rose more than 5 points from a week ago.
+          description: >-
+            lnd disables a channel 20 minutes after losing its peer, so many
+            nodes may be offline.
+
+      - alert: NetworkCapacityChange
+        expr: |
+          abs(observatory_network_capacity_sats
+              - observatory_network_capacity_sats offset 1w)
+            > 0.1 * observatory_network_capacity_sats offset 1w
+        for: 6h
+        labels:
+          severity: warning
+        annotations:
+          summary: Network capacity changed more than 10% from a week ago.
+          description: >-
+            Large channels were opened or closed. observatory_top_nodes_capacity_sats
+            shows whether the largest nodes account for it.
+
+      - alert: UpdateRateUnusual
+        expr: |
+          (
+              sum(rate(observatory_updates_total[1h]))
+                > 3 * sum(rate(observatory_updates_total[1h] offset 1w))
+            or
+              sum(rate(observatory_updates_total[1h]))
+                < sum(rate(observatory_updates_total[1h] offset 1w)) / 3
+          )
+          and sum(rate(observatory_updates_total[1h] offset 1w)) > 0
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: The graph update rate is over 3 times or under a third of a week ago.
+          description: >-
+            A wave of updates can follow a release that changes defaults; a
+            lull can mean lnd lost its peers. The rate is what lnd accepted,
+            after its own filtering.
+
+  - name: observatory-service
+    rules:
+      - alert: ObservatoryDown
+        expr: up{job="observatory"} == 0 or absent(up{job="observatory"})
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: Prometheus cannot scrape the observatory.
+          description: >-
+            No metrics are being recorded; the gap stays in the history.
+
+      - alert: ObservatoryGraphStale
+        expr: time() - observatory_last_refresh_timestamp_seconds > 3 * 3600
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: The graph has not been refreshed from a snapshot for over 3 hours.
+          description: >-
+            The hourly snapshot keeps failing (see
+            observatory_refresh_failures_total and the logs); the graph may
+            be drifting from lnd's.

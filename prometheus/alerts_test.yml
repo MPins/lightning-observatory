@@ -1,0 +1,169 @@
+# Unit tests for alerts.yml: promtool test rules alerts_test.yml
+# A week is 10080 one-minute samples; each case changes a value just after
+# the first week and checks the alert before and after its "for" period.
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+
+tests:
+  - name: active nodes fall 20% for lnd only
+    interval: 1m
+    input_series:
+      - series: 'observatory_active_nodes{implementation="lnd"}'
+        values: '100x10100 80x200'
+      - series: 'observatory_active_nodes{implementation="cln"}'
+        values: '100x10300'
+    alert_rule_test:
+      # Pending: the drop began at 10101m, "for" is 1h.
+      - eval_time: 10140m
+        alertname: ActiveNodesDropByImplementation
+        exp_alerts: []
+      - eval_time: 10170m
+        alertname: ActiveNodesDropByImplementation
+        exp_alerts:
+          - exp_labels: {severity: warning, implementation: lnd}
+            exp_annotations:
+              summary: Active lnd nodes fell more than 10% from a week ago.
+              description: >-
+                A bug or a release of one implementation may be taking its
+                nodes offline, or a change in its defaults may be moving
+                nodes to another class (see observatory_classifier_conflicts).
+      # The total fell 10% (200 to 180): not more than 10%.
+      - eval_time: 10170m
+        alertname: ActiveNodesDrop
+        exp_alerts: []
+
+  - name: active nodes total falls 15%
+    interval: 1m
+    input_series:
+      - series: 'observatory_active_nodes{implementation="lnd"}'
+        values: '100x10100 70x200'
+      - series: 'observatory_active_nodes{implementation="cln"}'
+        values: '100x10300'
+    alert_rule_test:
+      - eval_time: 10170m
+        alertname: ActiveNodesDrop
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: Active nodes fell more than 10% from a week ago.
+              description: >-
+                Fewer nodes are refreshing their channel_updates. Check
+                whether one implementation or one country accounts for the
+                drop.
+
+  - name: disabled share goes from 10% to 20%
+    interval: 1m
+    input_series:
+      - series: 'observatory_channel_policies{disabled="true"}'
+        values: '10x10100 20x200'
+      - series: 'observatory_channel_policies{disabled="false"}'
+        values: '90x10100 80x200'
+    alert_rule_test:
+      - eval_time: 10170m
+        alertname: DisabledChannelsJump
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: The share of disabled channel directions rose more than 5 points from a week ago.
+              description: >-
+                lnd disables a channel 20 minutes after losing its peer, so
+                many nodes may be offline.
+
+  - name: disabled share goes from 10% to 14%
+    interval: 1m
+    input_series:
+      - series: 'observatory_channel_policies{disabled="true"}'
+        values: '10x10100 14x200'
+      - series: 'observatory_channel_policies{disabled="false"}'
+        values: '90x10100 86x200'
+    alert_rule_test:
+      - eval_time: 10170m
+        alertname: DisabledChannelsJump
+        exp_alerts: []
+
+  - name: capacity grows 20%
+    interval: 1m
+    input_series:
+      - series: 'observatory_network_capacity_sats'
+        values: '1000x10100 1200x500'
+    alert_rule_test:
+      # Pending until 6 h after 10101m.
+      - eval_time: 10400m
+        alertname: NetworkCapacityChange
+        exp_alerts: []
+      - eval_time: 10470m
+        alertname: NetworkCapacityChange
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: Network capacity changed more than 10% from a week ago.
+              description: >-
+                Large channels were opened or closed.
+                observatory_top_nodes_capacity_sats shows whether the
+                largest nodes account for it.
+
+  - name: update rate goes from 10 to 50 a minute
+    interval: 1m
+    input_series:
+      - series: 'observatory_updates_total{type="policy"}'
+        values: '0+10x10100 101050+50x300'
+    alert_rule_test:
+      - eval_time: 10250m
+        alertname: UpdateRateUnusual
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: The graph update rate is over 3 times or under a third of a week ago.
+              description: >-
+                A wave of updates can follow a release that changes defaults;
+                a lull can mean lnd lost its peers. The rate is what lnd
+                accepted, after its own filtering.
+
+  - name: update rate steady
+    interval: 1m
+    input_series:
+      - series: 'observatory_updates_total{type="policy"}'
+        values: '0+10x10400'
+    alert_rule_test:
+      - eval_time: 10250m
+        alertname: UpdateRateUnusual
+        exp_alerts: []
+
+  - name: observatory down
+    interval: 1m
+    input_series:
+      - series: 'up{job="observatory", instance="localhost:9850"}'
+        values: '1x30 0x30'
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: ObservatoryDown
+        exp_alerts: []
+      - eval_time: 45m
+        alertname: ObservatoryDown
+        exp_alerts:
+          - exp_labels: {severity: critical, job: observatory, instance: "localhost:9850"}
+            exp_annotations:
+              summary: Prometheus cannot scrape the observatory.
+              description: >-
+                No metrics are being recorded; the gap stays in the history.
+
+  - name: graph not refreshed
+    interval: 1m
+    input_series:
+      # Last refreshed at time 0.
+      - series: 'observatory_last_refresh_timestamp_seconds{job="observatory"}'
+        values: '0x300'
+    alert_rule_test:
+      - eval_time: 170m
+        alertname: ObservatoryGraphStale
+        exp_alerts: []
+      - eval_time: 200m
+        alertname: ObservatoryGraphStale
+        exp_alerts:
+          - exp_labels: {severity: warning, job: observatory}
+            exp_annotations:
+              summary: The graph has not been refreshed from a snapshot for over 3 hours.
+              description: >-
+                The hourly snapshot keeps failing (see
+                observatory_refresh_failures_total and the logs); the graph
+                may be drifting from lnd's.
