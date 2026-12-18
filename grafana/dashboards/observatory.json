@@ -1310,63 +1310,9 @@
       "panels": []
     },
     {
-      "type": "bargauge",
-      "title": "Nodes per feature bit",
-      "description": "Nodes announcing each feature bit (even or odd).",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "sum by (bit) (observatory_feature_nodes)",
-          "legendFormat": "bit {{bit}}",
-          "refId": "A",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "decimals": 0,
-          "color": {
-            "mode": "continuous-BlPu"
-          },
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "horizontal",
-        "displayMode": "basic",
-        "showUnfilled": true,
-        "valueMode": "color",
-        "namePlacement": "left",
-        "sizing": "auto"
-      },
-      "gridPos": {
-        "h": 10,
-        "w": 10,
-        "x": 0,
-        "y": 31
-      },
-      "id": 17
-    },
-    {
       "type": "table",
       "title": "Feature bits by implementation",
-      "description": "Nodes announcing each bit, by the implementation the classifier gave the node.",
+      "description": "Nodes announcing each bit (even or odd): all of them, then by the implementation the classifier gave the node.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1403,20 +1349,75 @@
             "columnField": "implementation",
             "valueField": "Value"
           }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "bit\\implementation",
+                "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "bit\\implementation"
+              }
+            ]
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "alias": "all",
+            "reduce": {
+              "reducer": "sum",
+              "include": [
+                "lnd",
+                "cln",
+                "eclair",
+                "ldk",
+                "unknown"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "bit\\implementation": "bit"
+            },
+            "indexByName": {
+              "bit\\implementation": 0,
+              "all": 1,
+              "lnd": 2,
+              "cln": 3,
+              "eclair": 4,
+              "ldk": 5,
+              "unknown": 6
+            }
+          }
         }
       ],
       "gridPos": {
         "h": 10,
-        "w": 14,
-        "x": 10,
+        "w": 24,
+        "x": 0,
         "y": 31
       },
-      "id": 18
+      "id": 17
     },
     {
       "type": "row",
       "title": "Gossip activity",
-      "id": 19,
+      "id": 18,
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -1512,7 +1513,7 @@
         "x": 0,
         "y": 42
       },
-      "id": 20
+      "id": 19
     },
     {
       "type": "timeseries",
@@ -1573,7 +1574,7 @@
         "x": 8,
         "y": 42
       },
-      "id": 21
+      "id": 20
     },
     {
       "type": "timeseries",
@@ -1632,12 +1633,12 @@
         "x": 16,
         "y": 42
       },
-      "id": 22
+      "id": 21
     },
     {
       "type": "row",
       "title": "Concentration",
-      "id": 23,
+      "id": 22,
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -1706,7 +1707,7 @@
         "x": 0,
         "y": 51
       },
-      "id": 24
+      "id": 23
     },
     {
       "type": "timeseries",
@@ -1765,12 +1766,12 @@
         "x": 12,
         "y": 51
       },
-      "id": 25
+      "id": 24
     },
     {
       "type": "row",
       "title": "Reachability and location",
-      "id": 26,
+      "id": 25,
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -1840,7 +1841,7 @@
         "x": 0,
         "y": 60
       },
-      "id": 27
+      "id": 26
     },
     {
       "type": "timeseries",
@@ -1900,7 +1901,7 @@
         "x": 8,
         "y": 60
       },
-      "id": 28
+      "id": 27
     },
     {
       "type": "bargauge",
@@ -1954,7 +1955,7 @@
         "x": 0,
         "y": 70
       },
-      "id": 29
+      "id": 28
     },
     {
       "type": "bargauge",
@@ -2009,7 +2010,7 @@
         "x": 6,
         "y": 70
       },
-      "id": 30
+      "id": 29
     },
     {
       "type": "bargauge",
@@ -2063,7 +2064,7 @@
         "x": 12,
         "y": 70
       },
-      "id": 31
+      "id": 30
     },
     {
       "type": "bargauge",
@@ -2118,7 +2119,7 @@
         "x": 18,
         "y": 70
       },
-      "id": 32
+      "id": 31
     },
     {
       "type": "text",
@@ -2137,12 +2138,12 @@
         "x": 0,
         "y": 80
       },
-      "id": 33
+      "id": 32
     },
     {
       "type": "row",
       "title": "Observatory",
-      "id": 34,
+      "id": 33,
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -2225,7 +2226,7 @@
         "x": 0,
         "y": 83
       },
-      "id": 35
+      "id": 34
     },
     {
       "type": "stat",
@@ -2289,7 +2290,7 @@
         "x": 6,
         "y": 83
       },
-      "id": 36
+      "id": 35
     },
     {
       "type": "stat",
@@ -2352,7 +2353,7 @@
         "x": 12,
         "y": 83
       },
-      "id": 37
+      "id": 36
     },
     {
       "type": "stat",
@@ -2410,7 +2411,7 @@
         "x": 18,
         "y": 83
       },
-      "id": 38
+      "id": 37
     }
   ]
 }
