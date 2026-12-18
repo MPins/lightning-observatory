@@ -1194,6 +1194,7 @@
             }
           },
           "min": 0,
+          "max": 1,
           "color": {
             "mode": "palette-classic"
           }
@@ -1548,6 +1549,7 @@
             }
           },
           "min": 0,
+          "max": 1,
           "color": {
             "mode": "palette-classic"
           }
@@ -1680,6 +1682,7 @@
             }
           },
           "min": 0,
+          "max": 1,
           "color": {
             "mode": "palette-classic"
           }
