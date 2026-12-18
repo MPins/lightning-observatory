@@ -1,0 +1,362 @@
+#!/usr/bin/env python3
+"""Generate the Grafana dashboard, grafana/dashboards/observatory.json.
+
+The JSON is not edited by hand: change this file, then run
+
+    python3 grafana/dashboard.py
+
+and commit both. Standard library only.
+"""
+import json
+import pathlib
+
+DS = {"type": "prometheus", "uid": "${datasource}"}
+BTC = "suffix: BTC"
+panels = []
+y = 0
+pid = 0
+
+
+def nid():
+    global pid
+    pid += 1
+    return pid
+
+
+def row(title):
+    global y
+    panels.append({"type": "row", "title": title, "id": nid(), "collapsed": False,
+                   "gridPos": {"h": 1, "w": 24, "x": 0, "y": y}, "panels": []})
+    y += 1
+
+
+def tgt(expr, legend="", instant=False, fmt=None, ref="A"):
+    t = {"datasource": DS, "expr": expr, "legendFormat": legend or "__auto", "refId": ref}
+    if instant:
+        t["instant"] = True
+        t["range"] = False
+    if fmt:
+        t["format"] = fmt
+    return t
+
+
+def place(panels_in_row, h):
+    """Lay out (panel, width) pairs left to right, wrapping at 24."""
+    global y
+    x = 0
+    for p, w in panels_in_row:
+        if x + w > 24:
+            x = 0
+            y += h
+        p["gridPos"] = {"h": h, "w": w, "x": x, "y": y}
+        p["id"] = nid()
+        panels.append(p)
+        x += w
+    y += h
+
+
+def base(kind, title, desc, targets, unit=None, decimals=None, extra=None):
+    p = {"type": kind, "title": title, "description": desc, "datasource": DS,
+         "targets": [dict(t, refId=chr(65 + i)) for i, t in enumerate(targets)],
+         "fieldConfig": {"defaults": {}, "overrides": []}, "options": {}}
+    d = p["fieldConfig"]["defaults"]
+    if unit:
+        d["unit"] = unit
+    if decimals is not None:
+        d["decimals"] = decimals
+    if extra:
+        extra(p)
+    return p
+
+
+def stat(title, desc, expr, unit=None, decimals=None, thresholds=None, mappings=None, text_mode="value"):
+    def ex(p):
+        p["options"] = {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
+                        "colorMode": "value", "graphMode": "area", "textMode": text_mode,
+                        "justifyMode": "auto", "orientation": "auto"}
+        d = p["fieldConfig"]["defaults"]
+        d["color"] = {"mode": "thresholds"}
+        d["thresholds"] = {"mode": "absolute", "steps": thresholds or [{"color": "blue", "value": None}]}
+        if mappings:
+            d["mappings"] = mappings
+    return base("stat", title, desc, [tgt(expr)], unit, decimals, ex)
+
+
+def ts(title, desc, targets, unit=None, decimals=None, stack=False, minzero=True):
+    def ex(p):
+        d = p["fieldConfig"]["defaults"]
+        d["custom"] = {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 30 if stack else 10,
+                       "showPoints": "never", "spanNulls": False,
+                       "stacking": {"mode": "normal" if stack else "none", "group": "A"}}
+        if minzero:
+            d["min"] = 0
+        if unit == "percentunit":
+            d["max"] = 1
+        d["color"] = {"mode": "palette-classic"}
+        p["options"] = {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
+                        "tooltip": {"mode": "multi", "sort": "desc"}}
+    return base("timeseries", title, desc, targets, unit, decimals, ex)
+
+
+def bars(title, desc, targets, unit=None, decimals=None):
+    def ex(p):
+        p["options"] = {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
+                        "orientation": "horizontal", "displayMode": "basic", "showUnfilled": True,
+                        "valueMode": "color", "namePlacement": "left", "sizing": "auto"}
+        d = p["fieldConfig"]["defaults"]
+        d["color"] = {"mode": "continuous-BlPu"}
+        d["min"] = 0
+    return base("bargauge", title, desc, targets, unit, decimals, ex)
+
+
+def pie(title, desc, targets):
+    def ex(p):
+        p["options"] = {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
+                        "pieType": "donut", "displayLabels": ["percent"],
+                        "legend": {"displayMode": "table", "placement": "right", "showLegend": True,
+                                   "values": ["value", "percent"]},
+                        "tooltip": {"mode": "single"}}
+        p["fieldConfig"]["defaults"]["color"] = {"mode": "palette-classic"}
+    return base("piechart", title, desc, targets, None, None, ex)
+
+
+BY_IMPL = "sum by (implementation) (observatory_nodes)"
+
+# --- Network -----------------------------------------------------------
+row("Network")
+place([
+    (stat("Nodes", "Nodes in the graph.", "sum(observatory_nodes)", decimals=0), 4),
+    (stat("Channels", "Channels in the graph.", "observatory_channels", decimals=0), 4),
+    (stat("Capacity", "Capacity of all channels, each counted once.",
+          "observatory_network_capacity_sats / 1e8", BTC, 0), 4),
+    (stat("Active nodes",
+          "Nodes with a channel_update within their implementation's refresh interval "
+          "(lnd 25 h, Eclair 10 d + 1 h, CLN 13 d + 1 h, LDK and unknown 14 d).",
+          "sum(observatory_active_nodes)", decimals=0), 4),
+    (stat("Top 10 nodes' share of capacity",
+          "Capacity of the 10 largest nodes divided by the summed node capacity "
+          "(a channel counts for both of its nodes in both numbers).",
+          'observatory_top_nodes_capacity_sats{top="10"} / scalar(sum(observatory_capacity_sats))',
+          "percentunit", 1), 4),
+    (stat("Nodes holding half the capacity",
+          "Fewest nodes whose summed capacity reaches half of the total.",
+          "observatory_nodes_holding_half_capacity", decimals=0), 4),
+], 4)
+
+# --- Implementations ---------------------------------------------------
+row("Implementations")
+place([
+    (ts("Nodes by implementation", "Classifier result for every node in the graph.",
+        [tgt(BY_IMPL, "{{implementation}}")], decimals=0), 16),
+    (pie("Node share", "Latest share of nodes by implementation.",
+         [tgt(BY_IMPL, "{{implementation}}", instant=True)]), 8),
+    (ts("Capacity by implementation",
+        "Capacity of the channels each implementation is part of. A channel between two "
+        "implementations counts for both, so the series add up to twice the network capacity.",
+        [tgt("observatory_capacity_sats / 1e8", "{{implementation}}")], BTC, 0), 12),
+    (ts("Active nodes by implementation",
+        "Nodes with a recent channel_update, measured against each implementation's refresh interval.",
+        [tgt("observatory_active_nodes", "{{implementation}}")], decimals=0), 12),
+    (bars("Classifier layer",
+          "Which layer decided each node: feature bits, channel policy, or announcement "
+          "(color and alias). \"none\" is unknown.",
+          [tgt("sum by (implementation, layer) (observatory_nodes)",
+               "{{implementation}} · {{layer}}", instant=True)], decimals=0), 8),
+    (ts("Classifier conflicts",
+        "Nodes where another layer pointed to a different implementation than the one chosen. "
+        "A rise usually means an implementation changed its defaults.",
+        [tgt("observatory_classifier_conflicts", "{{implementation}}")], decimals=0), 8),
+    (ts("Nodes on default fee policy",
+        "Share of each implementation's nodes whose own channel policies all use that "
+        "implementation's default CLTV delta and fee rate.",
+        [tgt("observatory_default_config_nodes / on (implementation) " + BY_IMPL,
+             "{{implementation}}")], "percentunit", 0), 8),
+], 8)
+
+# --- Feature bits ------------------------------------------------------
+row("Feature bits")
+place([
+    # Prometheus returns the bits in no useful order, and a string sort puts
+    # "11" before "5": convert the bit to a number and sort on it.
+    (dict(base("table", "Feature bits by implementation",
+               "Nodes announcing each bit (even or odd): all of them, then by the implementation "
+               "the classifier gave the node.",
+               [tgt("observatory_feature_nodes", instant=True, fmt="table")], decimals=0),
+          transformations=[
+              {"id": "groupingToMatrix",
+               "options": {"rowField": "bit", "columnField": "implementation",
+                           "valueField": "Value"}},
+              {"id": "convertFieldType", "options": {"conversions": [
+                  {"targetField": "bit\\implementation", "destinationType": "number"}]}},
+              {"id": "sortBy", "options": {"sort": [{"field": "bit\\implementation"}]}},
+              {"id": "calculateField", "options": {
+                  "mode": "reduceRow", "alias": "all",
+                  "reduce": {"reducer": "sum", "include": ["lnd", "cln", "eclair", "ldk", "unknown"]}}},
+              {"id": "organize", "options": {
+                  "renameByName": {"bit\\implementation": "bit"},
+                  "indexByName": {"bit\\implementation": 0, "all": 1, "lnd": 2, "cln": 3,
+                                  "eclair": 4, "ldk": 5, "unknown": 6}}}],
+          options={"showHeader": True, "cellHeight": "sm"}), 24),
+], 10)
+
+# --- Gossip activity ---------------------------------------------------
+row("Gossip activity")
+AGE = "observatory_channel_update_age_seconds"
+place([
+    # Prometheus 3 stores classic histogram "le" values in float form.
+    (bars("Channel updates by age",
+          "Share of channel directions whose latest channel_update is newer than each age.",
+          [tgt(f'sum({AGE}_bucket{{le="{le}"}}) / sum({AGE}_count)', lg, instant=True)
+           for le, lg in [("3600.0", "≤ 1 hour"), ("86400.0", "≤ 1 day"),
+                          ("604800.0", "≤ 7 days"), ("1.2096e+06", "≤ 14 days")]],
+          "percentunit", 1), 8),
+    (ts("Disabled channel directions",
+        "Share of channel directions whose latest channel_update has the disable bit set.",
+        [tgt('sum(observatory_channel_policies{disabled="true"}) / sum(observatory_channel_policies)',
+             "disabled")], "percentunit", 1), 8),
+    (ts("Graph updates", "Updates received from lnd's graph stream, per minute.",
+        [tgt("sum by (type) (rate(observatory_updates_total[$__rate_interval])) * 60", "{{type}}")],
+        decimals=1), 8),
+], 8)
+
+# --- Concentration -----------------------------------------------------
+row("Concentration")
+place([
+    (ts("Capacity share of the largest nodes",
+        "Capacity of the top N nodes divided by the summed node capacity.",
+        [tgt("observatory_top_nodes_capacity_sats / scalar(sum(observatory_capacity_sats))",
+             "top {{top}}")], "percentunit", 0), 12),
+    (ts("Nodes holding half the capacity",
+        "Fewest nodes whose summed capacity reaches half of the total. Lower means more concentrated.",
+        [tgt("observatory_nodes_holding_half_capacity", "nodes")], decimals=0), 12),
+], 8)
+
+# --- Reachability and location -----------------------------------------
+row("Reachability and location")
+place([
+    (pie("Reachability", "Nodes by the address types they announce.",
+         [tgt("observatory_reachability_nodes", "{{network}}", instant=True)]), 8),
+    (ts("Capacity by reachability", "Capacity of the nodes announcing each address type.",
+        [tgt("observatory_reachability_capacity_sats / 1e8", "{{network}}")], BTC, 0), 16),
+    (bars("Countries by nodes",
+          "A node with addresses in two countries counts in both. ZZ: address not in the database.",
+          [tgt("topk(15, observatory_country_nodes)", "{{country}}", instant=True)], decimals=0), 6),
+    (bars("Countries by capacity", "Capacity of the nodes with an address in each country.",
+          [tgt("topk(15, observatory_country_capacity_sats) / 1e8", "{{country}}", instant=True)],
+          BTC, 0), 6),
+    (bars("Networks (ASN) by nodes", "A node with addresses in two networks counts in both.",
+          [tgt("topk(15, observatory_asn_nodes)", "{{as_org}} (AS{{asn}})", instant=True)],
+          decimals=0), 6),
+    (bars("Networks (ASN) by capacity", "Capacity of the nodes with an address in each network.",
+          [tgt("topk(15, observatory_asn_capacity_sats) / 1e8", "{{as_org}} (AS{{asn}})",
+               instant=True)], BTC, 0), 6),
+], 10)
+place([
+    ({"type": "text", "title": "", "datasource": DS,
+      "options": {"mode": "markdown", "content":
+                  "IP geolocation by [DB-IP](https://db-ip.com), licensed under "
+                  "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). "
+                  "The country and network panels stay empty unless the observatory runs "
+                  "with `--geo.country` and `--geo.asn`. Tor-only nodes have no location."}}, 24),
+], 2)
+
+# --- Observatory -------------------------------------------------------
+row("Observatory")
+place([
+    (stat("Scrape", "Whether Prometheus reached the observatory's /metrics on its last try.",
+          'up{job="observatory"}',
+          thresholds=[{"color": "red", "value": None}, {"color": "green", "value": 1}],
+          mappings=[{"type": "value", "options": {"0": {"text": "down"}, "1": {"text": "up"}}}]), 6),
+    (stat("Since last snapshot", "Time since the graph was last rebuilt from a full snapshot "
+          "(hourly by default; the ObservatoryGraphStale alert fires after 3 h).",
+          "time() - observatory_last_refresh_timestamp_seconds", "s", 0,
+          thresholds=[{"color": "green", "value": None}, {"color": "red", "value": 10800}]), 6),
+    (stat("Snapshot failures", "Periodic snapshots that failed since the observatory started; "
+          "the graph was kept.",
+          "observatory_refresh_failures_total", decimals=0,
+          thresholds=[{"color": "green", "value": None}, {"color": "orange", "value": 1}]), 6),
+    (stat("Version", "Version of the running observatory.", "observatory_build_info",
+          text_mode="name"), 6),
+], 4)
+# The Version stat shows the series name, so give it the version label.
+panels[-1]["targets"][0]["legendFormat"] = "{{version}}"
+# Auto size shrinks a long pseudo-version until it is unreadable.
+panels[-1]["options"]["graphMode"] = "none"
+panels[-1]["options"]["text"] = {"valueSize": 18}
+panels[-1]["options"]["wideLayout"] = False
+# Time since the last snapshot is a sawtooth that hides the number.
+panels[-3]["options"]["graphMode"] = "none"
+
+# Feature names from the table in docs/fingerprints.md (BOLT 9 plus the
+# implementation-specific bits); both bits of a pair share a name. BOLT 9:
+# the even bit means required, the odd bit optional.
+FEATURES = {0: "data_loss_protect", 4: "upfront_shutdown_script", 6: "gossip_queries",
+            8: "var_onion_optin", 10: "gossip_queries_ex", 12: "static_remotekey",
+            14: "payment_secret", 16: "basic_mpp", 18: "large_channels",
+            22: "anchors_zero_fee_htlc_tx", 24: "route_blinding", 26: "shutdown_anysegwit",
+            28: "dual_fund", 30: "amp", 34: "quiesce", 36: "attribution_data",
+            38: "onion_messages", 42: "provide_storage", 44: "channel_type",
+            46: "scid_alias", 50: "zeroconf", 54: "keysend", 60: "simple_close",
+            62: "splice", 80: "simple_taproot", 260: "experimental_accountability",
+            2022: "script_enforced_lease"}
+for p in panels:
+    if p.get("title") == "Feature bits by implementation":
+        p["fieldConfig"]["overrides"].append({
+            "matcher": {"id": "byName", "options": "bit"},
+            "properties": [
+                {"id": "mappings", "value": [{"type": "value", "options": {
+                    str(b): {"text": f"{b} · {name} ({'optional' if b % 2 else 'required'})",
+                             "index": i}
+                    for i, (b, name) in enumerate(
+                        (bit + odd, n) for bit, n in FEATURES.items() for odd in (0, 1))}}]},
+                {"id": "custom.align", "value": "left"},
+                {"id": "custom.width", "value": 320}]})
+
+# One color per implementation in every panel split by implementation.
+IMPL_COLORS = {"lnd": "blue", "cln": "yellow", "eclair": "green", "ldk": "purple",
+               "unknown": "text"}
+for p in panels:
+    if any(t.get("legendFormat") == "{{implementation}}" for t in p.get("targets", [])):
+        p["fieldConfig"]["overrides"] = [
+            {"matcher": {"id": "byName", "options": impl},
+             "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": c}}]}
+            for impl, c in IMPL_COLORS.items()]
+
+# The feature table has one column per implementation: color its text.
+# Grafana cannot color a table header, so the header gets a colored dot.
+IMPL_DOTS = {"lnd": "🔵", "cln": "🟡", "eclair": "🟢", "ldk": "🟣", "unknown": "⚪"}
+for p in panels:
+    if p.get("title") == "Feature bits by implementation":
+        p["fieldConfig"]["overrides"] += [
+            {"matcher": {"id": "byName", "options": impl},
+             "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": c}},
+                            {"id": "custom.cellOptions", "value": {"type": "color-text"}},
+                            {"id": "displayName", "value": f"{IMPL_DOTS[impl]} {impl}"}]}
+            for impl, c in IMPL_COLORS.items()]
+
+dash = {
+    "title": "Lightning Observatory",
+    "uid": "lightning-observatory",
+    "description": "Public Lightning graph as seen by the observatory: implementations, "
+                   "feature bits, gossip activity, concentration and location.",
+    "tags": ["lightning"],
+    "timezone": "browser",
+    "editable": True,
+    "graphTooltip": 1,
+    "refresh": "1m",
+    "time": {"from": "now-24h", "to": "now"},
+    "schemaVersion": 41,
+    "version": 1,
+    "links": [{"title": "Source", "type": "link", "targetBlank": True,
+               "url": "https://github.com/MPins/lightning-observatory"}],
+    "templating": {"list": [{
+        "name": "datasource", "label": "Data source", "type": "datasource",
+        "query": "prometheus", "current": {}, "hide": 0, "refresh": 1,
+        "regex": "", "includeAll": False, "multi": False, "options": []}]},
+    "annotations": {"list": []},
+    "panels": panels,
+}
+out = pathlib.Path(__file__).parent / "dashboards" / "observatory.json"
+with open(out, "w") as f:
+    json.dump(dash, f, indent=2, ensure_ascii=False)
+    f.write("\n")
