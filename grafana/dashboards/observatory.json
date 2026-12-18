@@ -1349,219 +1349,219 @@
                     "type": "value",
                     "options": {
                       "0": {
-                        "text": "0 · data_loss_protect",
+                        "text": "0 · data_loss_protect (required)",
                         "index": 0
                       },
                       "1": {
-                        "text": "1 · data_loss_protect",
+                        "text": "1 · data_loss_protect (optional)",
                         "index": 1
                       },
                       "4": {
-                        "text": "4 · upfront_shutdown_script",
+                        "text": "4 · upfront_shutdown_script (required)",
                         "index": 2
                       },
                       "5": {
-                        "text": "5 · upfront_shutdown_script",
+                        "text": "5 · upfront_shutdown_script (optional)",
                         "index": 3
                       },
                       "6": {
-                        "text": "6 · gossip_queries",
+                        "text": "6 · gossip_queries (required)",
                         "index": 4
                       },
                       "7": {
-                        "text": "7 · gossip_queries",
+                        "text": "7 · gossip_queries (optional)",
                         "index": 5
                       },
                       "8": {
-                        "text": "8 · var_onion_optin",
+                        "text": "8 · var_onion_optin (required)",
                         "index": 6
                       },
                       "9": {
-                        "text": "9 · var_onion_optin",
+                        "text": "9 · var_onion_optin (optional)",
                         "index": 7
                       },
                       "10": {
-                        "text": "10 · gossip_queries_ex",
+                        "text": "10 · gossip_queries_ex (required)",
                         "index": 8
                       },
                       "11": {
-                        "text": "11 · gossip_queries_ex",
+                        "text": "11 · gossip_queries_ex (optional)",
                         "index": 9
                       },
                       "12": {
-                        "text": "12 · static_remotekey",
+                        "text": "12 · static_remotekey (required)",
                         "index": 10
                       },
                       "13": {
-                        "text": "13 · static_remotekey",
+                        "text": "13 · static_remotekey (optional)",
                         "index": 11
                       },
                       "14": {
-                        "text": "14 · payment_secret",
+                        "text": "14 · payment_secret (required)",
                         "index": 12
                       },
                       "15": {
-                        "text": "15 · payment_secret",
+                        "text": "15 · payment_secret (optional)",
                         "index": 13
                       },
                       "16": {
-                        "text": "16 · basic_mpp",
+                        "text": "16 · basic_mpp (required)",
                         "index": 14
                       },
                       "17": {
-                        "text": "17 · basic_mpp",
+                        "text": "17 · basic_mpp (optional)",
                         "index": 15
                       },
                       "18": {
-                        "text": "18 · large_channels",
+                        "text": "18 · large_channels (required)",
                         "index": 16
                       },
                       "19": {
-                        "text": "19 · large_channels",
+                        "text": "19 · large_channels (optional)",
                         "index": 17
                       },
                       "22": {
-                        "text": "22 · anchors_zero_fee_htlc_tx",
+                        "text": "22 · anchors_zero_fee_htlc_tx (required)",
                         "index": 18
                       },
                       "23": {
-                        "text": "23 · anchors_zero_fee_htlc_tx",
+                        "text": "23 · anchors_zero_fee_htlc_tx (optional)",
                         "index": 19
                       },
                       "24": {
-                        "text": "24 · route_blinding",
+                        "text": "24 · route_blinding (required)",
                         "index": 20
                       },
                       "25": {
-                        "text": "25 · route_blinding",
+                        "text": "25 · route_blinding (optional)",
                         "index": 21
                       },
                       "26": {
-                        "text": "26 · shutdown_anysegwit",
+                        "text": "26 · shutdown_anysegwit (required)",
                         "index": 22
                       },
                       "27": {
-                        "text": "27 · shutdown_anysegwit",
+                        "text": "27 · shutdown_anysegwit (optional)",
                         "index": 23
                       },
                       "28": {
-                        "text": "28 · dual_fund",
+                        "text": "28 · dual_fund (required)",
                         "index": 24
                       },
                       "29": {
-                        "text": "29 · dual_fund",
+                        "text": "29 · dual_fund (optional)",
                         "index": 25
                       },
                       "30": {
-                        "text": "30 · amp",
+                        "text": "30 · amp (required)",
                         "index": 26
                       },
                       "31": {
-                        "text": "31 · amp",
+                        "text": "31 · amp (optional)",
                         "index": 27
                       },
                       "34": {
-                        "text": "34 · quiesce",
+                        "text": "34 · quiesce (required)",
                         "index": 28
                       },
                       "35": {
-                        "text": "35 · quiesce",
+                        "text": "35 · quiesce (optional)",
                         "index": 29
                       },
                       "36": {
-                        "text": "36 · attribution_data",
+                        "text": "36 · attribution_data (required)",
                         "index": 30
                       },
                       "37": {
-                        "text": "37 · attribution_data",
+                        "text": "37 · attribution_data (optional)",
                         "index": 31
                       },
                       "38": {
-                        "text": "38 · onion_messages",
+                        "text": "38 · onion_messages (required)",
                         "index": 32
                       },
                       "39": {
-                        "text": "39 · onion_messages",
+                        "text": "39 · onion_messages (optional)",
                         "index": 33
                       },
                       "42": {
-                        "text": "42 · provide_storage",
+                        "text": "42 · provide_storage (required)",
                         "index": 34
                       },
                       "43": {
-                        "text": "43 · provide_storage",
+                        "text": "43 · provide_storage (optional)",
                         "index": 35
                       },
                       "44": {
-                        "text": "44 · channel_type",
+                        "text": "44 · channel_type (required)",
                         "index": 36
                       },
                       "45": {
-                        "text": "45 · channel_type",
+                        "text": "45 · channel_type (optional)",
                         "index": 37
                       },
                       "46": {
-                        "text": "46 · scid_alias",
+                        "text": "46 · scid_alias (required)",
                         "index": 38
                       },
                       "47": {
-                        "text": "47 · scid_alias",
+                        "text": "47 · scid_alias (optional)",
                         "index": 39
                       },
                       "50": {
-                        "text": "50 · zeroconf",
+                        "text": "50 · zeroconf (required)",
                         "index": 40
                       },
                       "51": {
-                        "text": "51 · zeroconf",
+                        "text": "51 · zeroconf (optional)",
                         "index": 41
                       },
                       "54": {
-                        "text": "54 · keysend",
+                        "text": "54 · keysend (required)",
                         "index": 42
                       },
                       "55": {
-                        "text": "55 · keysend",
+                        "text": "55 · keysend (optional)",
                         "index": 43
                       },
                       "60": {
-                        "text": "60 · simple_close",
+                        "text": "60 · simple_close (required)",
                         "index": 44
                       },
                       "61": {
-                        "text": "61 · simple_close",
+                        "text": "61 · simple_close (optional)",
                         "index": 45
                       },
                       "62": {
-                        "text": "62 · splice",
+                        "text": "62 · splice (required)",
                         "index": 46
                       },
                       "63": {
-                        "text": "63 · splice",
+                        "text": "63 · splice (optional)",
                         "index": 47
                       },
                       "80": {
-                        "text": "80 · simple_taproot",
+                        "text": "80 · simple_taproot (required)",
                         "index": 48
                       },
                       "81": {
-                        "text": "81 · simple_taproot",
+                        "text": "81 · simple_taproot (optional)",
                         "index": 49
                       },
                       "260": {
-                        "text": "260 · experimental_accountability",
+                        "text": "260 · experimental_accountability (required)",
                         "index": 50
                       },
                       "261": {
-                        "text": "261 · experimental_accountability",
+                        "text": "261 · experimental_accountability (optional)",
                         "index": 51
                       },
                       "2022": {
-                        "text": "2022 · script_enforced_lease",
+                        "text": "2022 · script_enforced_lease (required)",
                         "index": 52
                       },
                       "2023": {
-                        "text": "2023 · script_enforced_lease",
+                        "text": "2023 · script_enforced_lease (optional)",
                         "index": 53
                       }
                     }
