@@ -10,7 +10,7 @@
   "graphTooltip": 1,
   "refresh": "1m",
   "time": {
-    "from": "now-7d",
+    "from": "now-24h",
     "to": "now"
   },
   "schemaVersion": 41,
@@ -1834,8 +1834,8 @@
     },
     {
       "type": "stat",
-      "title": "Snapshot failures (24 h)",
-      "description": "Periodic snapshots that failed; the graph was kept.",
+      "title": "Snapshot failures",
+      "description": "Periodic snapshots that failed since the observatory started; the graph was kept.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1846,7 +1846,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "increase(observatory_refresh_failures_total[24h])",
+          "expr": "observatory_refresh_failures_total",
           "legendFormat": "__auto",
           "refId": "A"
         }
