@@ -66,7 +66,7 @@ The script's logs were shipped with Promtail to Grafana Cloud (Loki) and
 shown on a
 [public dashboard](https://pins.grafana.net/public-dashboards/478199ff803c44138feb1439908e891f),
 exported in
-[`lightning-nodenamer-grafana-dashboard.json`](../lightning-nodenamer-grafana-dashboard.json).
+[`lightning-nodenamer-grafana-dashboard.json`](lightning-nodenamer-grafana-dashboard.json).
 
 - `nodenamer.log`: pubkey, implementation and version per node.
 - `nodenamer-features.log`: one line per feature bit of each node. Not

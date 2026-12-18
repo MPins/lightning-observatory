@@ -1,0 +1,19 @@
+# Prometheus configuration for the observatory. compose.yml mounts this
+# directory at /etc/prometheus and sets the retention.
+
+global:
+  # Each scrape rebuilds every metric from the graph (about 0.1 s on a
+  # mainnet-size graph), so once a minute is plenty. alerts_test.yml
+  # assumes this interval.
+  scrape_interval: 1m
+  evaluation_interval: 1m
+
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  # alerts.yml refers to this job name.
+  - job_name: observatory
+    static_configs:
+      # The observatory's default --metrics.listen.
+      - targets: ["localhost:9850"]

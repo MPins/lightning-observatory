@@ -1,0 +1,42 @@
+# Prometheus and Grafana for the observatory, which runs on the host next
+# to lnd (see README.md). Start with:
+#
+#   docker compose up -d
+#
+# Both containers use the host network so Prometheus can scrape the
+# observatory on localhost:9850. They listen on 127.0.0.1 only:
+#   Prometheus  http://localhost:9090
+#   Grafana     http://localhost:3000  (admin / admin on first login)
+#
+# History lives in the prometheus-data volume, kept for 5 years.
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    network_mode: host
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=5y
+      - --web.listen-address=127.0.0.1:9090
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    network_mode: host
+    restart: unless-stopped
+    depends_on: [prometheus]
+    environment:
+      GF_SERVER_HTTP_ADDR: 127.0.0.1
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/observatory.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+
+volumes:
+  prometheus-data:
+  grafana-data:

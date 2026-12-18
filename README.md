@@ -27,8 +27,40 @@ This project started at the Chaincode Hackathon as **Lightning Nodenamer**
 
 **Being rewritten in Go.** The first version was a Python script that read
 an `lncli describegraph` dump and wrote logs for Promtail and Loki. It now
-lives in [`legacy/`](legacy/) for reference. The rewrite starts from
-scratch, and there is no runnable Go code yet.
+lives in [`legacy/`](legacy/) for reference. The Go service already
+exports the phase 1 metrics; see [Running](#running).
+
+## Running
+
+The observatory runs next to an lnd node and needs its TLS certificate and
+a `readonly` macaroon:
+
+```sh
+go build ./cmd/observatory
+./observatory --lnd.host localhost:10009 \
+  --lnd.tlscert ~/.lnd/tls.cert \
+  --lnd.macaroon ~/.lnd/data/chain/bitcoin/mainnet/readonly.macaroon
+```
+
+Metrics are served on `localhost:9850/metrics`. For the country and network
+panels, add `--geo.country` and `--geo.asn` with the monthly
+[DB-IP Lite](https://db-ip.com/db/lite.php) country and ASN files
+(`.csv.gz`, read once at startup).
+
+[`compose.yml`](compose.yml) starts Prometheus and Grafana on the same
+machine:
+
+```sh
+docker compose up -d
+```
+
+- Prometheus ([`prometheus/prometheus.yml`](prometheus/prometheus.yml))
+  scrapes the observatory every minute, keeps 5 years of history and
+  evaluates the [alert rules](prometheus/alerts.yml).
+- Grafana on `localhost:3000` (`admin` / `admin` on first login) opens
+  with the [dashboard](grafana/dashboards/observatory.json). The same JSON
+  can be imported into an existing Grafana; it asks for a Prometheus data
+  source.
 
 ## Design
 
@@ -74,7 +106,4 @@ Integration tests will run on a regtest network in Docker.
 ## Legacy version
 
 See [`legacy/README.md`](legacy/README.md) for how the Python script worked
-and how to run it. The old Grafana dashboard export is
-[`lightning-nodenamer-grafana-dashboard.json`](lightning-nodenamer-grafana-dashboard.json).
-It will be replaced when the dashboard is rebuilt on the Prometheus
-metrics.
+and how to run it.
