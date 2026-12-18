@@ -1335,7 +1335,250 @@
         "defaults": {
           "decimals": 0
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bit"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "0 · data_loss_protect",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "1 · data_loss_protect",
+                        "index": 1
+                      },
+                      "4": {
+                        "text": "4 · upfront_shutdown_script",
+                        "index": 2
+                      },
+                      "5": {
+                        "text": "5 · upfront_shutdown_script",
+                        "index": 3
+                      },
+                      "6": {
+                        "text": "6 · gossip_queries",
+                        "index": 4
+                      },
+                      "7": {
+                        "text": "7 · gossip_queries",
+                        "index": 5
+                      },
+                      "8": {
+                        "text": "8 · var_onion_optin",
+                        "index": 6
+                      },
+                      "9": {
+                        "text": "9 · var_onion_optin",
+                        "index": 7
+                      },
+                      "10": {
+                        "text": "10 · gossip_queries_ex",
+                        "index": 8
+                      },
+                      "11": {
+                        "text": "11 · gossip_queries_ex",
+                        "index": 9
+                      },
+                      "12": {
+                        "text": "12 · static_remotekey",
+                        "index": 10
+                      },
+                      "13": {
+                        "text": "13 · static_remotekey",
+                        "index": 11
+                      },
+                      "14": {
+                        "text": "14 · payment_secret",
+                        "index": 12
+                      },
+                      "15": {
+                        "text": "15 · payment_secret",
+                        "index": 13
+                      },
+                      "16": {
+                        "text": "16 · basic_mpp",
+                        "index": 14
+                      },
+                      "17": {
+                        "text": "17 · basic_mpp",
+                        "index": 15
+                      },
+                      "18": {
+                        "text": "18 · large_channels",
+                        "index": 16
+                      },
+                      "19": {
+                        "text": "19 · large_channels",
+                        "index": 17
+                      },
+                      "22": {
+                        "text": "22 · anchors_zero_fee_htlc_tx",
+                        "index": 18
+                      },
+                      "23": {
+                        "text": "23 · anchors_zero_fee_htlc_tx",
+                        "index": 19
+                      },
+                      "24": {
+                        "text": "24 · route_blinding",
+                        "index": 20
+                      },
+                      "25": {
+                        "text": "25 · route_blinding",
+                        "index": 21
+                      },
+                      "26": {
+                        "text": "26 · shutdown_anysegwit",
+                        "index": 22
+                      },
+                      "27": {
+                        "text": "27 · shutdown_anysegwit",
+                        "index": 23
+                      },
+                      "28": {
+                        "text": "28 · dual_fund",
+                        "index": 24
+                      },
+                      "29": {
+                        "text": "29 · dual_fund",
+                        "index": 25
+                      },
+                      "30": {
+                        "text": "30 · amp",
+                        "index": 26
+                      },
+                      "31": {
+                        "text": "31 · amp",
+                        "index": 27
+                      },
+                      "34": {
+                        "text": "34 · quiesce",
+                        "index": 28
+                      },
+                      "35": {
+                        "text": "35 · quiesce",
+                        "index": 29
+                      },
+                      "36": {
+                        "text": "36 · attribution_data",
+                        "index": 30
+                      },
+                      "37": {
+                        "text": "37 · attribution_data",
+                        "index": 31
+                      },
+                      "38": {
+                        "text": "38 · onion_messages",
+                        "index": 32
+                      },
+                      "39": {
+                        "text": "39 · onion_messages",
+                        "index": 33
+                      },
+                      "42": {
+                        "text": "42 · provide_storage",
+                        "index": 34
+                      },
+                      "43": {
+                        "text": "43 · provide_storage",
+                        "index": 35
+                      },
+                      "44": {
+                        "text": "44 · channel_type",
+                        "index": 36
+                      },
+                      "45": {
+                        "text": "45 · channel_type",
+                        "index": 37
+                      },
+                      "46": {
+                        "text": "46 · scid_alias",
+                        "index": 38
+                      },
+                      "47": {
+                        "text": "47 · scid_alias",
+                        "index": 39
+                      },
+                      "50": {
+                        "text": "50 · zeroconf",
+                        "index": 40
+                      },
+                      "51": {
+                        "text": "51 · zeroconf",
+                        "index": 41
+                      },
+                      "54": {
+                        "text": "54 · keysend",
+                        "index": 42
+                      },
+                      "55": {
+                        "text": "55 · keysend",
+                        "index": 43
+                      },
+                      "60": {
+                        "text": "60 · simple_close",
+                        "index": 44
+                      },
+                      "61": {
+                        "text": "61 · simple_close",
+                        "index": 45
+                      },
+                      "62": {
+                        "text": "62 · splice",
+                        "index": 46
+                      },
+                      "63": {
+                        "text": "63 · splice",
+                        "index": 47
+                      },
+                      "80": {
+                        "text": "80 · simple_taproot",
+                        "index": 48
+                      },
+                      "81": {
+                        "text": "81 · simple_taproot",
+                        "index": 49
+                      },
+                      "260": {
+                        "text": "260 · experimental_accountability",
+                        "index": 50
+                      },
+                      "261": {
+                        "text": "261 · experimental_accountability",
+                        "index": 51
+                      },
+                      "2022": {
+                        "text": "2022 · script_enforced_lease",
+                        "index": 52
+                      },
+                      "2023": {
+                        "text": "2023 · script_enforced_lease",
+                        "index": 53
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.align",
+                "value": "left"
+              },
+              {
+                "id": "custom.width",
+                "value": 320
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "showHeader": true,
