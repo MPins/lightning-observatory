@@ -2647,7 +2647,7 @@
           "values": false
         },
         "colorMode": "value",
-        "graphMode": "area",
+        "graphMode": "none",
         "textMode": "value",
         "justifyMode": "auto",
         "orientation": "auto"
@@ -2768,10 +2768,14 @@
           "values": false
         },
         "colorMode": "value",
-        "graphMode": "area",
+        "graphMode": "none",
         "textMode": "name",
         "justifyMode": "auto",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "valueSize": 18
+        },
+        "wideLayout": false
       },
       "gridPos": {
         "h": 4,
