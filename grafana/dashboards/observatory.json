@@ -1596,6 +1596,10 @@
                 "value": {
                   "type": "color-text"
                 }
+              },
+              {
+                "id": "displayName",
+                "value": "🔵 lnd"
               }
             ]
           },
@@ -1617,6 +1621,10 @@
                 "value": {
                   "type": "color-text"
                 }
+              },
+              {
+                "id": "displayName",
+                "value": "🟡 cln"
               }
             ]
           },
@@ -1638,6 +1646,10 @@
                 "value": {
                   "type": "color-text"
                 }
+              },
+              {
+                "id": "displayName",
+                "value": "🟢 eclair"
               }
             ]
           },
@@ -1659,6 +1671,10 @@
                 "value": {
                   "type": "color-text"
                 }
+              },
+              {
+                "id": "displayName",
+                "value": "🟣 ldk"
               }
             ]
           },
@@ -1680,6 +1696,10 @@
                 "value": {
                   "type": "color-text"
                 }
+              },
+              {
+                "id": "displayName",
+                "value": "⚪ unknown"
               }
             ]
           }
