@@ -644,6 +644,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "locale",
+          "decimals": 0,
           "color": {
             "mode": "palette-classic"
           }
@@ -889,11 +890,151 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
+        "w": 16,
         "x": 0,
         "y": 18
       },
       "id": 11
+    },
+    {
+      "type": "piechart",
+      "title": "Capacity share (BTC)",
+      "description": "Latest share of the summed node capacity by implementation. A channel counts for both of its nodes, so each implementation's share is of that doubled total.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "observatory_capacity_sats / 1e8",
+          "legendFormat": "{{implementation}}",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lnd"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cln"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "eclair"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ldk"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "unknown"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "pieType": "donut",
+        "displayLabels": [
+          "percent"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 18
+      },
+      "id": 12
     },
     {
       "type": "timeseries",
@@ -1025,11 +1166,151 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 18
+        "w": 16,
+        "x": 0,
+        "y": 26
       },
-      "id": 12
+      "id": 13
+    },
+    {
+      "type": "piechart",
+      "title": "Active node share",
+      "description": "Latest share of active nodes by implementation.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "observatory_active_nodes",
+          "legendFormat": "{{implementation}}",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lnd"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cln"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "eclair"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ldk"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "unknown"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "pieType": "donut",
+        "displayLabels": [
+          "percent"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 26
+      },
+      "id": 14
     },
     {
       "type": "bargauge",
@@ -1082,9 +1363,9 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 26
+        "y": 34
       },
-      "id": 13
+      "id": 15
     },
     {
       "type": "timeseries",
@@ -1218,9 +1499,9 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 26
+        "y": 34
       },
-      "id": 14
+      "id": 16
     },
     {
       "type": "timeseries",
@@ -1355,20 +1636,20 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 26
+        "y": 34
       },
-      "id": 15
+      "id": 17
     },
     {
       "type": "row",
       "title": "Feature bits",
-      "id": 16,
+      "id": 18,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 34
+        "y": 42
       },
       "panels": []
     },
@@ -1873,20 +2154,20 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 35
+        "y": 43
       },
-      "id": 17
+      "id": 19
     },
     {
       "type": "row",
       "title": "Gossip activity",
-      "id": 18,
+      "id": 20,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 45
+        "y": 53
       },
       "panels": []
     },
@@ -1974,9 +2255,9 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 46
+        "y": 54
       },
-      "id": 19
+      "id": 21
     },
     {
       "type": "timeseries",
@@ -2035,9 +2316,9 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 46
+        "y": 54
       },
-      "id": 20
+      "id": 22
     },
     {
       "type": "timeseries",
@@ -2095,20 +2376,20 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 46
+        "y": 54
       },
-      "id": 21
+      "id": 23
     },
     {
       "type": "row",
       "title": "Concentration",
-      "id": 22,
+      "id": 24,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 54
+        "y": 62
       },
       "panels": []
     },
@@ -2169,9 +2450,9 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 55
+        "y": 63
       },
-      "id": 23
+      "id": 25
     },
     {
       "type": "timeseries",
@@ -2229,20 +2510,20 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 55
+        "y": 63
       },
-      "id": 24
+      "id": 26
     },
     {
       "type": "row",
       "title": "Reachability and location",
-      "id": 25,
+      "id": 27,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 63
+        "y": 71
       },
       "panels": []
     },
@@ -2270,6 +2551,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "locale",
+          "decimals": 0,
           "color": {
             "mode": "palette-classic"
           }
@@ -2305,9 +2587,9 @@
         "h": 10,
         "w": 8,
         "x": 0,
-        "y": 64
+        "y": 72
       },
-      "id": 26
+      "id": 28
     },
     {
       "type": "timeseries",
@@ -2365,9 +2647,9 @@
         "h": 10,
         "w": 16,
         "x": 8,
-        "y": 64
+        "y": 72
       },
-      "id": 27
+      "id": 29
     },
     {
       "type": "bargauge",
@@ -2420,9 +2702,9 @@
         "h": 10,
         "w": 6,
         "x": 0,
-        "y": 74
+        "y": 82
       },
-      "id": 28
+      "id": 30
     },
     {
       "type": "bargauge",
@@ -2475,9 +2757,9 @@
         "h": 10,
         "w": 6,
         "x": 6,
-        "y": 74
+        "y": 82
       },
-      "id": 29
+      "id": 31
     },
     {
       "type": "bargauge",
@@ -2530,9 +2812,9 @@
         "h": 10,
         "w": 6,
         "x": 12,
-        "y": 74
+        "y": 82
       },
-      "id": 30
+      "id": 32
     },
     {
       "type": "bargauge",
@@ -2585,9 +2867,9 @@
         "h": 10,
         "w": 6,
         "x": 18,
-        "y": 74
+        "y": 82
       },
-      "id": 31
+      "id": 33
     },
     {
       "type": "text",
@@ -2604,20 +2886,20 @@
         "h": 2,
         "w": 24,
         "x": 0,
-        "y": 84
+        "y": 92
       },
-      "id": 32
+      "id": 34
     },
     {
       "type": "row",
       "title": "Observatory",
-      "id": 33,
+      "id": 35,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 86
+        "y": 94
       },
       "panels": []
     },
@@ -2693,9 +2975,9 @@
         "h": 4,
         "w": 6,
         "x": 0,
-        "y": 87
+        "y": 95
       },
-      "id": 34
+      "id": 36
     },
     {
       "type": "stat",
@@ -2757,9 +3039,9 @@
         "h": 4,
         "w": 6,
         "x": 6,
-        "y": 87
+        "y": 95
       },
-      "id": 35
+      "id": 37
     },
     {
       "type": "stat",
@@ -2821,9 +3103,9 @@
         "h": 4,
         "w": 6,
         "x": 12,
-        "y": 87
+        "y": 95
       },
-      "id": 36
+      "id": 38
     },
     {
       "type": "stat",
@@ -2884,9 +3166,9 @@
         "h": 4,
         "w": 6,
         "x": 18,
-        "y": 87
+        "y": 95
       },
-      "id": 37
+      "id": 39
     }
   ]
 }

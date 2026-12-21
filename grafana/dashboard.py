@@ -122,7 +122,7 @@ def pie(title, desc, targets):
                                    "values": ["value", "percent"]},
                         "tooltip": {"mode": "single"}}
         p["fieldConfig"]["defaults"]["color"] = {"mode": "palette-classic"}
-    return base("piechart", title, desc, targets, None, None, ex)
+    return base("piechart", title, desc, targets, None, 0, ex)
 
 
 BY_IMPL = "sum by (implementation) (observatory_nodes)"
@@ -178,10 +178,16 @@ place([
     (ts("Capacity by implementation (BTC)",
         "Capacity of the channels each implementation is part of. A channel between two "
         "implementations counts for both, so the series add up to twice the network capacity.",
-        [tgt("observatory_capacity_sats / 1e8", "{{implementation}}")], BTC, 0), 12),
+        [tgt("observatory_capacity_sats / 1e8", "{{implementation}}")], BTC, 0), 16),
+    (pie("Capacity share (BTC)",
+         "Latest share of the summed node capacity by implementation. A channel counts for "
+         "both of its nodes, so each implementation's share is of that doubled total.",
+         [tgt("observatory_capacity_sats / 1e8", "{{implementation}}", instant=True)]), 8),
     (ts("Active nodes by implementation",
         "Nodes with a recent channel_update, measured against each implementation's refresh interval.",
-        [tgt("observatory_active_nodes", "{{implementation}}")], decimals=0), 12),
+        [tgt("observatory_active_nodes", "{{implementation}}")], decimals=0), 16),
+    (pie("Active node share", "Latest share of active nodes by implementation.",
+         [tgt("observatory_active_nodes", "{{implementation}}", instant=True)]), 8),
     (bars("Classifier layer",
           "Which layer decided each node: feature bits, channel policy, or announcement "
           "(color and alias). \"none\" is unknown.",
