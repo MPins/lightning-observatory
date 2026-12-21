@@ -3123,7 +3123,8 @@
           },
           "expr": "observatory_build_info",
           "legendFormat": "{{version}}",
-          "refId": "A"
+          "refId": "A",
+          "instant": true
         }
       ],
       "fieldConfig": {

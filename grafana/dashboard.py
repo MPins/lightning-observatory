@@ -311,6 +311,9 @@ place([
 ], 4)
 # The Version stat shows the series name, so give it the version label.
 panels[-1]["targets"][0]["legendFormat"] = "{{version}}"
+# Only the build running now: over a range, every build since a restart
+# would show.
+panels[-1]["targets"][0]["instant"] = True
 # Auto size shrinks a long pseudo-version until it is unreadable.
 panels[-1]["options"]["graphMode"] = "none"
 panels[-1]["options"]["text"] = {"valueSize": 18}
