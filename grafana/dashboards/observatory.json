@@ -60,7 +60,7 @@
     {
       "type": "stat",
       "title": "Nodes",
-      "description": "Nodes in the graph.",
+      "description": "Nodes in the graph, zombies left out.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -110,7 +110,7 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
+        "w": 3,
         "x": 0,
         "y": 1
       },
@@ -118,8 +118,127 @@
     },
     {
       "type": "stat",
+      "title": "Zombie nodes",
+      "description": "Nodes that signed neither a node_announcement nor a channel_update in the last 365 days. They are left out of every other node panel.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(observatory_zombie_nodes)",
+          "legendFormat": "__auto",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 3,
+        "y": 1
+      },
+      "id": 3
+    },
+    {
+      "type": "stat",
+      "title": "Zombie capacity",
+      "description": "Capacity of the zombie nodes' channels (a channel counts for both of its nodes).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(observatory_zombie_capacity_sats) / 1e8",
+          "legendFormat": "__auto",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: BTC",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 6,
+        "y": 1
+      },
+      "id": 4
+    },
+    {
+      "type": "stat",
       "title": "Channels",
-      "description": "Channels in the graph.",
+      "description": "Channels in the graph, zombies' included.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -169,16 +288,16 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 4,
+        "w": 3,
+        "x": 9,
         "y": 1
       },
-      "id": 3
+      "id": 5
     },
     {
       "type": "stat",
       "title": "Capacity",
-      "description": "Capacity of all channels, each counted once.",
+      "description": "Capacity of all channels in the graph, each counted once.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -229,11 +348,11 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 8,
+        "w": 3,
+        "x": 12,
         "y": 1
       },
-      "id": 4
+      "id": 6
     },
     {
       "type": "stat",
@@ -288,11 +407,11 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 12,
+        "w": 3,
+        "x": 15,
         "y": 1
       },
-      "id": 5
+      "id": 7
     },
     {
       "type": "stat",
@@ -348,11 +467,11 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 16,
+        "w": 3,
+        "x": 18,
         "y": 1
       },
-      "id": 6
+      "id": 8
     },
     {
       "type": "stat",
@@ -407,16 +526,16 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 20,
+        "w": 3,
+        "x": 21,
         "y": 1
       },
-      "id": 7
+      "id": 9
     },
     {
       "type": "row",
       "title": "Implementations",
-      "id": 8,
+      "id": 10,
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -429,7 +548,7 @@
     {
       "type": "timeseries",
       "title": "Nodes by implementation",
-      "description": "Classifier result for every node in the graph.",
+      "description": "Classifier result for every node in the graph, zombies left out.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -559,7 +678,7 @@
         "x": 0,
         "y": 6
       },
-      "id": 9
+      "id": 11
     },
     {
       "type": "piechart",
@@ -697,7 +816,7 @@
         "x": 16,
         "y": 6
       },
-      "id": 10
+      "id": 12
     },
     {
       "type": "timeseries",
@@ -833,7 +952,7 @@
         "x": 0,
         "y": 14
       },
-      "id": 11
+      "id": 13
     },
     {
       "type": "timeseries",
@@ -968,7 +1087,7 @@
         "x": 12,
         "y": 14
       },
-      "id": 12
+      "id": 14
     },
     {
       "type": "bargauge",
@@ -1022,7 +1141,7 @@
         "x": 0,
         "y": 22
       },
-      "id": 13
+      "id": 15
     },
     {
       "type": "timeseries",
@@ -1157,7 +1276,7 @@
         "x": 8,
         "y": 22
       },
-      "id": 14
+      "id": 16
     },
     {
       "type": "timeseries",
@@ -1294,12 +1413,12 @@
         "x": 16,
         "y": 22
       },
-      "id": 15
+      "id": 17
     },
     {
       "type": "row",
       "title": "Feature bits",
-      "id": 16,
+      "id": 18,
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -1780,12 +1899,12 @@
         "x": 0,
         "y": 31
       },
-      "id": 17
+      "id": 19
     },
     {
       "type": "row",
       "title": "Gossip activity",
-      "id": 18,
+      "id": 20,
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -1881,7 +2000,7 @@
         "x": 0,
         "y": 42
       },
-      "id": 19
+      "id": 21
     },
     {
       "type": "timeseries",
@@ -1942,7 +2061,7 @@
         "x": 8,
         "y": 42
       },
-      "id": 20
+      "id": 22
     },
     {
       "type": "timeseries",
@@ -2001,12 +2120,12 @@
         "x": 16,
         "y": 42
       },
-      "id": 21
+      "id": 23
     },
     {
       "type": "row",
       "title": "Concentration",
-      "id": 22,
+      "id": 24,
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -2075,7 +2194,7 @@
         "x": 0,
         "y": 51
       },
-      "id": 23
+      "id": 25
     },
     {
       "type": "timeseries",
@@ -2134,12 +2253,12 @@
         "x": 12,
         "y": 51
       },
-      "id": 24
+      "id": 26
     },
     {
       "type": "row",
       "title": "Reachability and location",
-      "id": 25,
+      "id": 27,
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -2209,7 +2328,7 @@
         "x": 0,
         "y": 60
       },
-      "id": 26
+      "id": 28
     },
     {
       "type": "timeseries",
@@ -2269,7 +2388,7 @@
         "x": 8,
         "y": 60
       },
-      "id": 27
+      "id": 29
     },
     {
       "type": "bargauge",
@@ -2323,7 +2442,7 @@
         "x": 0,
         "y": 70
       },
-      "id": 28
+      "id": 30
     },
     {
       "type": "bargauge",
@@ -2378,7 +2497,7 @@
         "x": 6,
         "y": 70
       },
-      "id": 29
+      "id": 31
     },
     {
       "type": "bargauge",
@@ -2432,7 +2551,7 @@
         "x": 12,
         "y": 70
       },
-      "id": 30
+      "id": 32
     },
     {
       "type": "bargauge",
@@ -2487,7 +2606,7 @@
         "x": 18,
         "y": 70
       },
-      "id": 31
+      "id": 33
     },
     {
       "type": "text",
@@ -2506,12 +2625,12 @@
         "x": 0,
         "y": 80
       },
-      "id": 32
+      "id": 34
     },
     {
       "type": "row",
       "title": "Observatory",
-      "id": 33,
+      "id": 35,
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -2594,7 +2713,7 @@
         "x": 0,
         "y": 83
       },
-      "id": 34
+      "id": 36
     },
     {
       "type": "stat",
@@ -2658,7 +2777,7 @@
         "x": 6,
         "y": 83
       },
-      "id": 35
+      "id": 37
     },
     {
       "type": "stat",
@@ -2721,7 +2840,7 @@
         "x": 12,
         "y": 83
       },
-      "id": 36
+      "id": 38
     },
     {
       "type": "stat",
@@ -2783,7 +2902,7 @@
         "x": 18,
         "y": 83
       },
-      "id": 37
+      "id": 39
     }
   ]
 }

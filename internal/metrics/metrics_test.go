@@ -155,6 +155,56 @@ func TestInactiveAndConflict(t *testing.T) {
 	}
 }
 
+// TestZombies checks that a node silent for a year leaves the node metrics
+// and lands in the zombie families:
+//
+//	A  lnd by its bits, policy 2 h old: live
+//	Z  lnd by its bits, announced 2 years ago, no policy: zombie
+//	Y  no announcement, own policy 400 d old: zombie
+//	O  announced 3 years ago, own policy 10 d old: live
+//
+// Channels A-Z 1,000, A-Y 100 and A-O 10 sat.
+func TestZombies(t *testing.T) {
+	a, z, y, o := graphtest.Key(1), graphtest.Key(2), graphtest.Key(3), graphtest.Key(4)
+	const day = 24 * time.Hour
+	g := graph.New()
+	g.AddNode(graph.Node{PubKey: a, Features: graph.NewFeatures(31)})
+	g.AddNode(graph.Node{PubKey: z, Features: graph.NewFeatures(31), LastUpdate: now.Add(-730 * day)})
+	g.AddNode(graph.Node{PubKey: y})
+	g.AddNode(graph.Node{PubKey: o, LastUpdate: now.Add(-3 * 365 * day)})
+	g.AddChannel(graph.Channel{ID: 1, Node1: a, Node2: z, CapacitySat: 1000,
+		Node1Policy: policy(80, 1, 2*time.Hour, false)})
+	g.AddChannel(graph.Channel{ID: 2, Node1: a, Node2: y, CapacitySat: 100,
+		Node2Policy: policy(144, 1, 400*day, false)})
+	g.AddChannel(graph.Channel{ID: 3, Node1: a, Node2: o, CapacitySat: 10,
+		Node2Policy: policy(144, 1, 10*day, false)})
+
+	got := parse(t, Encode(FromGraph(g, now, Geo{})))
+	for k, w := range map[string]float64{
+		`observatory_zombie_nodes{implementation="lnd"}`:             1,
+		`observatory_zombie_nodes{implementation="unknown"}`:         1,
+		`observatory_zombie_nodes{implementation="cln"}`:             0,
+		`observatory_zombie_capacity_sats{implementation="lnd"}`:     1000,
+		`observatory_zombie_capacity_sats{implementation="unknown"}`: 100,
+		`observatory_nodes{implementation="lnd",layer="features"}`:   1,
+		`observatory_nodes{implementation="unknown",layer="none"}`:   1,
+		`observatory_capacity_sats{implementation="lnd"}`:            1110,
+		`observatory_capacity_sats{implementation="unknown"}`:        10,
+		`observatory_feature_nodes{bit="31",implementation="lnd"}`:   1,
+		`observatory_reachability_nodes{network="none"}`:             2,
+		// Y's 400-day-old policy leaves the policy and age metrics too.
+		`observatory_channel_policies{disabled="false"}`:                         2,
+		`observatory_channel_update_age_seconds_count{implementation="unknown"}`: 1,
+		// The graph totals still count every channel.
+		`observatory_channels`:              3,
+		`observatory_network_capacity_sats`: 1110,
+	} {
+		if v, ok := got[k]; !ok || v != w {
+			t.Errorf("%s = %v (present %v), want %v", k, v, ok, w)
+		}
+	}
+}
+
 func TestEmptyGraph(t *testing.T) {
 	got := parse(t, Encode(FromGraph(graph.New(), now, Geo{})))
 	if v, ok := got[`observatory_nodes_holding_half_capacity`]; !ok || v != 0 {

@@ -36,6 +36,13 @@ var activeWithin = map[classify.Implementation]time.Duration{
 	classify.Unknown: 14 * 24 * time.Hour,
 }
 
+// zombieAfter is how long a node may go without signing anything, neither
+// a node_announcement nor a channel_update of its own, before it counts as
+// a zombie. Zombies are left out of every node metric and counted only in
+// the zombie families. Most mainnet zombies sit on channels that never had
+// a channel_update, which lnd's zombie pruning never examines.
+const zombieAfter = 365 * 24 * time.Hour
+
 // ageBuckets are the upper bounds of the update age histogram: 1 h, 1 d,
 // 7 d and 14 d, the BOLT 7 pruning horizon.
 var ageBuckets = []float64{3600, 86400, 7 * 86400, 14 * 86400}
@@ -68,12 +75,15 @@ func FromGraph(g *graph.Graph, now time.Time, loc Geo) []Family {
 		active     = newVec("implementation")
 		defaults   = newVec("implementation")
 		policies   = newVec("disabled")
+		zombies    = newVec("implementation")
+		zombieCap  = newVec("implementation")
+		isZombie   = make(map[graph.PubKey]bool)
 		ages       = make(map[classify.Implementation]*histogram)
 		implOf     = make(map[graph.PubKey]classify.Implementation, g.NodeCount())
 		nodeCaps   []float64
 	)
 	for _, impl := range implementations {
-		for _, v := range []*vec{conflicts, capacity, active, defaults} {
+		for _, v := range []*vec{conflicts, capacity, active, defaults, zombies, zombieCap} {
 			v.add(0, string(impl))
 		}
 		ages[impl] = &histogram{counts: make([]float64, len(ageBuckets))}
@@ -89,10 +99,6 @@ func FromGraph(g *graph.Graph, now time.Time, loc Geo) []Family {
 		r := classify.Classify(n, g.ChannelsOf(n.PubKey))
 		impl := string(r.Impl)
 		implOf[n.PubKey] = r.Impl
-		nodes.add(1, impl, string(r.Layer))
-		if r.Conflict {
-			conflicts.add(1, impl)
-		}
 
 		var (
 			sats       int64
@@ -116,6 +122,21 @@ func FromGraph(g *graph.Graph, now time.Time, loc Geo) []Family {
 			if !classify.IsDefaultPolicy(r.Impl, *p) {
 				allDefault = false
 			}
+		}
+		signed := newest
+		if n.LastUpdate.After(signed) {
+			signed = n.LastUpdate
+		}
+		if now.Sub(signed) >= zombieAfter {
+			isZombie[n.PubKey] = true
+			zombies.add(1, impl)
+			zombieCap.add(float64(sats), impl)
+			continue
+		}
+
+		nodes.add(1, impl, string(r.Layer))
+		if r.Conflict {
+			conflicts.add(1, impl)
 		}
 		capacity.add(float64(sats), impl)
 		nodeCaps = append(nodeCaps, float64(sats))
@@ -162,7 +183,7 @@ func FromGraph(g *graph.Graph, now time.Time, loc Geo) []Family {
 			pk graph.PubKey
 			p  *graph.Policy
 		}{{c.Node1, c.Node1Policy}, {c.Node2, c.Node2Policy}} {
-			if side.p == nil {
+			if side.p == nil || isZombie[side.pk] {
 				continue
 			}
 			policies.add(1, strconv.FormatBool(side.p.Disabled))
@@ -198,6 +219,10 @@ func FromGraph(g *graph.Graph, now time.Time, loc Geo) []Family {
 		topFamily(nodeCaps),
 		single("observatory_nodes_holding_half_capacity",
 			"Fewest nodes whose capacity adds up to half of the summed node capacity.", Gauge, halfHolders(nodeCaps)),
+		zombies.family("observatory_zombie_nodes",
+			"Nodes that signed neither a node_announcement nor a channel_update in the last 365 days, by implementation. They are left out of every other node metric.", Gauge),
+		zombieCap.family("observatory_zombie_capacity_sats",
+			"Capacity of the zombie nodes' channels. A channel counts for both of its nodes.", Gauge),
 		single("observatory_channels", "Channels in the graph.", Gauge, float64(g.ChannelCount())),
 		single("observatory_network_capacity_sats",
 			"Capacity of all channels, each counted once.", Gauge, float64(networkSats)),

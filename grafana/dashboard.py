@@ -125,28 +125,35 @@ BY_IMPL = "sum by (implementation) (observatory_nodes)"
 # --- Network -----------------------------------------------------------
 row("Network")
 place([
-    (stat("Nodes", "Nodes in the graph.", "sum(observatory_nodes)", decimals=0), 4),
-    (stat("Channels", "Channels in the graph.", "observatory_channels", decimals=0), 4),
-    (stat("Capacity", "Capacity of all channels, each counted once.",
-          "observatory_network_capacity_sats / 1e8", BTC, 0), 4),
+    (stat("Nodes", "Nodes in the graph, zombies left out.", "sum(observatory_nodes)", decimals=0), 3),
+    (stat("Zombie nodes",
+          "Nodes that signed neither a node_announcement nor a channel_update in the last "
+          "365 days. They are left out of every other node panel.",
+          "sum(observatory_zombie_nodes)", decimals=0), 3),
+    (stat("Zombie capacity",
+          "Capacity of the zombie nodes' channels (a channel counts for both of its nodes).",
+          "sum(observatory_zombie_capacity_sats) / 1e8", BTC, 0), 3),
+    (stat("Channels", "Channels in the graph, zombies' included.", "observatory_channels", decimals=0), 3),
+    (stat("Capacity", "Capacity of all channels in the graph, each counted once.",
+          "observatory_network_capacity_sats / 1e8", BTC, 0), 3),
     (stat("Active nodes",
           "Nodes with a channel_update within their implementation's refresh interval "
           "(lnd 25 h, Eclair 10 d + 1 h, CLN 13 d + 1 h, LDK and unknown 14 d).",
-          "sum(observatory_active_nodes)", decimals=0), 4),
+          "sum(observatory_active_nodes)", decimals=0), 3),
     (stat("Top 10 nodes' share of capacity",
           "Capacity of the 10 largest nodes divided by the summed node capacity "
           "(a channel counts for both of its nodes in both numbers).",
           'observatory_top_nodes_capacity_sats{top="10"} / scalar(sum(observatory_capacity_sats))',
-          "percentunit", 1), 4),
+          "percentunit", 1), 3),
     (stat("Nodes holding half the capacity",
           "Fewest nodes whose summed capacity reaches half of the total.",
-          "observatory_nodes_holding_half_capacity", decimals=0), 4),
+          "observatory_nodes_holding_half_capacity", decimals=0), 3),
 ], 4)
 
 # --- Implementations ---------------------------------------------------
 row("Implementations")
 place([
-    (ts("Nodes by implementation", "Classifier result for every node in the graph.",
+    (ts("Nodes by implementation", "Classifier result for every node in the graph, zombies left out.",
         [tgt(BY_IMPL, "{{implementation}}")], decimals=0), 16),
     (pie("Node share", "Latest share of nodes by implementation.",
          [tgt(BY_IMPL, "{{implementation}}", instant=True)]), 8),

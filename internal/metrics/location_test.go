@@ -48,7 +48,7 @@ func TestReachabilityAndLocation(t *testing.T) {
 		d: nil,
 		e: {"node.example.com:9735", "200.1.1.1:9735"},
 	} {
-		g.AddNode(graph.Node{PubKey: pk, Addresses: addrs})
+		g.AddNode(graph.Node{PubKey: pk, Addresses: addrs, LastUpdate: now})
 	}
 	g.AddChannel(graph.Channel{ID: 1, Node1: a, Node2: b, CapacitySat: 100})
 	g.AddChannel(graph.Channel{ID: 2, Node1: b, Node2: c, CapacitySat: 10})
