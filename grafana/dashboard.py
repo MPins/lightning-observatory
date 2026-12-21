@@ -11,7 +11,10 @@ import json
 import pathlib
 
 DS = {"type": "prometheus", "uid": "${datasource}"}
-BTC = "suffix: BTC"
+# "locale" groups thousands the way the browser's language does (10.957 in
+# pt-BR, 10,957 in en). It takes no suffix, so BTC goes in the panel title.
+COUNT = "locale"
+BTC = COUNT
 panels = []
 y = 0
 pid = 0
@@ -60,6 +63,8 @@ def base(kind, title, desc, targets, unit=None, decimals=None, extra=None):
          "targets": [dict(t, refId=chr(65 + i)) for i, t in enumerate(targets)],
          "fieldConfig": {"defaults": {}, "overrides": []}, "options": {}}
     d = p["fieldConfig"]["defaults"]
+    if unit is None and kind in ("stat", "timeseries", "bargauge", "piechart"):
+        unit = COUNT
     if unit:
         d["unit"] = unit
     if decimals is not None:
@@ -131,10 +136,8 @@ ZOMBIE = ("a zombie node signed neither a node_announcement nor a channel_update
 def block(title, desc, nodes, channels, sats):
     p = stat(title, desc, nodes, decimals=0, text_mode="value_and_name")
     p["targets"] = [dict(tgt(e, legend=n), refId=chr(65 + i)) for i, (n, e) in
-                    enumerate([("nodes", nodes), ("channels", channels), ("capacity", sats + " / 1e8")])]
+                    enumerate([("nodes", nodes), ("channels", channels), ("capacity (BTC)", sats + " / 1e8")])]
     p["options"]["graphMode"] = "none"
-    p["fieldConfig"]["overrides"] = [{"matcher": {"id": "byName", "options": "capacity"},
-                                      "properties": [{"id": "unit", "value": BTC}]}]
     return p
 
 
@@ -172,7 +175,7 @@ place([
         [tgt(BY_IMPL, "{{implementation}}")], decimals=0), 16),
     (pie("Node share", "Latest share of nodes by implementation.",
          [tgt(BY_IMPL, "{{implementation}}", instant=True)]), 8),
-    (ts("Capacity by implementation",
+    (ts("Capacity by implementation (BTC)",
         "Capacity of the channels each implementation is part of. A channel between two "
         "implementations counts for both, so the series add up to twice the network capacity.",
         [tgt("observatory_capacity_sats / 1e8", "{{implementation}}")], BTC, 0), 12),
@@ -258,18 +261,18 @@ row("Reachability and location")
 place([
     (pie("Reachability", "Nodes by the address types they announce.",
          [tgt("observatory_reachability_nodes", "{{network}}", instant=True)]), 8),
-    (ts("Capacity by reachability", "Capacity of the nodes announcing each address type.",
+    (ts("Capacity by reachability (BTC)", "Capacity of the nodes announcing each address type.",
         [tgt("observatory_reachability_capacity_sats / 1e8", "{{network}}")], BTC, 0), 16),
     (bars("Countries by nodes",
           "A node with addresses in two countries counts in both. ZZ: address not in the database.",
           [tgt("topk(15, observatory_country_nodes)", "{{country}}", instant=True)], decimals=0), 6),
-    (bars("Countries by capacity", "Capacity of the nodes with an address in each country.",
+    (bars("Countries by capacity (BTC)", "Capacity of the nodes with an address in each country.",
           [tgt("topk(15, observatory_country_capacity_sats) / 1e8", "{{country}}", instant=True)],
           BTC, 0), 6),
     (bars("Networks (ASN) by nodes", "A node with addresses in two networks counts in both.",
           [tgt("topk(15, observatory_asn_nodes)", "{{as_org}} (AS{{asn}})", instant=True)],
           decimals=0), 6),
-    (bars("Networks (ASN) by capacity", "Capacity of the nodes with an address in each network.",
+    (bars("Networks (ASN) by capacity (BTC)", "Capacity of the nodes with an address in each network.",
           [tgt("topk(15, observatory_asn_capacity_sats) / 1e8", "{{as_org}} (AS{{asn}})",
                instant=True)], BTC, 0), 6),
 ], 10)
@@ -353,8 +356,11 @@ for p in panels:
             {"matcher": {"id": "byName", "options": impl},
              "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": c}},
                             {"id": "custom.cellOptions", "value": {"type": "color-text"}},
+                            {"id": "unit", "value": COUNT},
                             {"id": "displayName", "value": f"{IMPL_DOTS[impl]} {impl}"}]}
-            for impl, c in IMPL_COLORS.items()]
+            for impl, c in IMPL_COLORS.items()] + [
+            {"matcher": {"id": "byName", "options": "all"},
+             "properties": [{"id": "unit", "value": COUNT}]}]
 
 dash = {
     "title": "Lightning Observatory",

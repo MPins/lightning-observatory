@@ -90,12 +90,13 @@
             "uid": "${datasource}"
           },
           "expr": "observatory_network_capacity_sats / 1e8",
-          "legendFormat": "capacity",
+          "legendFormat": "capacity (BTC)",
           "refId": "C"
         }
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "locale",
           "decimals": 0,
           "color": {
             "mode": "thresholds"
@@ -110,20 +111,7 @@
             ]
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "capacity"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "suffix: BTC"
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "reduceOptions": {
@@ -180,12 +168,13 @@
             "uid": "${datasource}"
           },
           "expr": "observatory_zombie_channels_capacity_sats / 1e8",
-          "legendFormat": "capacity",
+          "legendFormat": "capacity (BTC)",
           "refId": "C"
         }
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "locale",
           "decimals": 0,
           "color": {
             "mode": "thresholds"
@@ -200,20 +189,7 @@
             ]
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "capacity"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "suffix: BTC"
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "reduceOptions": {
@@ -270,12 +246,13 @@
             "uid": "${datasource}"
           },
           "expr": "(observatory_network_capacity_sats - observatory_zombie_channels_capacity_sats) / 1e8",
-          "legendFormat": "capacity",
+          "legendFormat": "capacity (BTC)",
           "refId": "C"
         }
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "locale",
           "decimals": 0,
           "color": {
             "mode": "thresholds"
@@ -290,20 +267,7 @@
             ]
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "capacity"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "suffix: BTC"
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "reduceOptions": {
@@ -348,6 +312,7 @@
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "locale",
           "decimals": 0,
           "color": {
             "mode": "thresholds"
@@ -467,6 +432,7 @@
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "locale",
           "decimals": 0,
           "color": {
             "mode": "thresholds"
@@ -539,6 +505,7 @@
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "locale",
           "decimals": 0,
           "custom": {
             "drawStyle": "line",
@@ -676,6 +643,7 @@
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "locale",
           "color": {
             "mode": "palette-classic"
           }
@@ -793,7 +761,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Capacity by implementation",
+      "title": "Capacity by implementation (BTC)",
       "description": "Capacity of the channels each implementation is part of. A channel between two implementations counts for both, so the series add up to twice the network capacity.",
       "datasource": {
         "type": "prometheus",
@@ -812,7 +780,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "suffix: BTC",
+          "unit": "locale",
           "decimals": 0,
           "custom": {
             "drawStyle": "line",
@@ -948,6 +916,7 @@
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "locale",
           "decimals": 0,
           "custom": {
             "drawStyle": "line",
@@ -1085,6 +1054,7 @@
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "locale",
           "decimals": 0,
           "color": {
             "mode": "continuous-BlPu"
@@ -1137,6 +1107,7 @@
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "locale",
           "decimals": 0,
           "custom": {
             "drawStyle": "line",
@@ -1690,6 +1661,10 @@
                 }
               },
               {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
                 "id": "displayName",
                 "value": "🔵 lnd"
               }
@@ -1713,6 +1688,10 @@
                 "value": {
                   "type": "color-text"
                 }
+              },
+              {
+                "id": "unit",
+                "value": "locale"
               },
               {
                 "id": "displayName",
@@ -1740,6 +1719,10 @@
                 }
               },
               {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
                 "id": "displayName",
                 "value": "🟢 eclair"
               }
@@ -1763,6 +1746,10 @@
                 "value": {
                   "type": "color-text"
                 }
+              },
+              {
+                "id": "unit",
+                "value": "locale"
               },
               {
                 "id": "displayName",
@@ -1790,8 +1777,24 @@
                 }
               },
               {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
                 "id": "displayName",
                 "value": "⚪ unknown"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "all"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
               }
             ]
           }
@@ -2057,6 +2060,7 @@
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "locale",
           "decimals": 1,
           "custom": {
             "drawStyle": "line",
@@ -2190,6 +2194,7 @@
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "locale",
           "decimals": 0,
           "custom": {
             "drawStyle": "line",
@@ -2264,6 +2269,7 @@
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "locale",
           "color": {
             "mode": "palette-classic"
           }
@@ -2305,7 +2311,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Capacity by reachability",
+      "title": "Capacity by reachability (BTC)",
       "description": "Capacity of the nodes announcing each address type.",
       "datasource": {
         "type": "prometheus",
@@ -2324,7 +2330,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "suffix: BTC",
+          "unit": "locale",
           "decimals": 0,
           "custom": {
             "drawStyle": "line",
@@ -2386,6 +2392,7 @@
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "locale",
           "decimals": 0,
           "color": {
             "mode": "continuous-BlPu"
@@ -2419,7 +2426,7 @@
     },
     {
       "type": "bargauge",
-      "title": "Countries by capacity",
+      "title": "Countries by capacity (BTC)",
       "description": "Capacity of the nodes with an address in each country.",
       "datasource": {
         "type": "prometheus",
@@ -2440,7 +2447,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "suffix: BTC",
+          "unit": "locale",
           "decimals": 0,
           "color": {
             "mode": "continuous-BlPu"
@@ -2495,6 +2502,7 @@
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "locale",
           "decimals": 0,
           "color": {
             "mode": "continuous-BlPu"
@@ -2528,7 +2536,7 @@
     },
     {
       "type": "bargauge",
-      "title": "Networks (ASN) by capacity",
+      "title": "Networks (ASN) by capacity (BTC)",
       "description": "Capacity of the nodes with an address in each network.",
       "datasource": {
         "type": "prometheus",
@@ -2549,7 +2557,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "suffix: BTC",
+          "unit": "locale",
           "decimals": 0,
           "color": {
             "mode": "continuous-BlPu"
@@ -2634,6 +2642,7 @@
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "locale",
           "color": {
             "mode": "thresholds"
           },
@@ -2773,6 +2782,7 @@
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "locale",
           "decimals": 0,
           "color": {
             "mode": "thresholds"
@@ -2836,6 +2846,7 @@
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "locale",
           "color": {
             "mode": "thresholds"
           },
