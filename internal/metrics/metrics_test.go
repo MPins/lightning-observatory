@@ -195,6 +195,9 @@ func TestZombies(t *testing.T) {
 		// Y's 400-day-old policy leaves the policy and age metrics too.
 		`observatory_channel_policies{disabled="false"}`:                         2,
 		`observatory_channel_update_age_seconds_count{implementation="unknown"}`: 1,
+		// A-Z and A-Y have a zombie end; A-O does not.
+		`observatory_zombie_channels`:               2,
+		`observatory_zombie_channels_capacity_sats`: 1100,
 		// The graph totals still count every channel.
 		`observatory_channels`:              3,
 		`observatory_network_capacity_sats`: 1110,

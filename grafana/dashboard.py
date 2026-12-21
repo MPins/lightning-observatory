@@ -124,30 +124,45 @@ BY_IMPL = "sum by (implementation) (observatory_nodes)"
 
 # --- Network -----------------------------------------------------------
 row("Network")
+ZOMBIE = ("a zombie node signed neither a node_announcement nor a channel_update "
+          "in the last 365 days")
+# Three blocks: the whole graph, its zombies and the rest. Channels and
+# capacity count each channel once, so zombie plus live is the graph.
+def block(title, desc, nodes, channels, sats):
+    p = stat(title, desc, nodes, decimals=0, text_mode="value_and_name")
+    p["targets"] = [dict(tgt(e, legend=n), refId=chr(65 + i)) for i, (n, e) in
+                    enumerate([("nodes", nodes), ("channels", channels), ("capacity", sats + " / 1e8")])]
+    p["options"]["graphMode"] = "none"
+    p["fieldConfig"]["overrides"] = [{"matcher": {"id": "byName", "options": "capacity"},
+                                      "properties": [{"id": "unit", "value": BTC}]}]
+    return p
+
+
 place([
-    (stat("Nodes", "Nodes in the graph, zombies left out.", "sum(observatory_nodes)", decimals=0), 3),
-    (stat("Zombie nodes",
-          "Nodes that signed neither a node_announcement nor a channel_update in the last "
-          "365 days. They are left out of every other node panel.",
-          "sum(observatory_zombie_nodes)", decimals=0), 3),
-    (stat("Zombie capacity",
-          "Capacity of the zombie nodes' channels (a channel counts for both of its nodes).",
-          "sum(observatory_zombie_capacity_sats) / 1e8", BTC, 0), 3),
-    (stat("Channels", "Channels in the graph, zombies' included.", "observatory_channels", decimals=0), 3),
-    (stat("Capacity", "Capacity of all channels in the graph, each counted once.",
-          "observatory_network_capacity_sats / 1e8", BTC, 0), 3),
+    (block("Graph", "Every node and channel in the graph. Channels and capacity count each channel once.",
+           "sum(observatory_nodes) + sum(observatory_zombie_nodes)",
+           "observatory_channels", "observatory_network_capacity_sats"), 8),
+    (block("Zombies", f"Zombie nodes, left out of every other node panel ({ZOMBIE}), "
+           "and the channels with a zombie on at least one end.",
+           "sum(observatory_zombie_nodes)",
+           "observatory_zombie_channels", "observatory_zombie_channels_capacity_sats"), 8),
+    (block("Live", "Nodes that are not zombies, which every other node panel counts, "
+           "and the channels with no zombie on either end. Zombies plus live is the graph.",
+           "sum(observatory_nodes)",
+           "observatory_channels - observatory_zombie_channels",
+           "(observatory_network_capacity_sats - observatory_zombie_channels_capacity_sats)"), 8),
     (stat("Active nodes",
-          "Nodes with a channel_update within their implementation's refresh interval "
+          "Live nodes with a channel_update within their implementation's refresh interval "
           "(lnd 25 h, Eclair 10 d + 1 h, CLN 13 d + 1 h, LDK and unknown 14 d).",
-          "sum(observatory_active_nodes)", decimals=0), 3),
+          "sum(observatory_active_nodes)", decimals=0), 8),
     (stat("Top 10 nodes' share of capacity",
-          "Capacity of the 10 largest nodes divided by the summed node capacity "
+          "Capacity of the 10 largest live nodes divided by the summed live node capacity "
           "(a channel counts for both of its nodes in both numbers).",
           'observatory_top_nodes_capacity_sats{top="10"} / scalar(sum(observatory_capacity_sats))',
-          "percentunit", 1), 3),
+          "percentunit", 1), 8),
     (stat("Nodes holding half the capacity",
-          "Fewest nodes whose summed capacity reaches half of the total.",
-          "observatory_nodes_holding_half_capacity", decimals=0), 3),
+          "Fewest live nodes whose summed capacity reaches half of the live total.",
+          "observatory_nodes_holding_half_capacity", decimals=0), 8),
 ], 4)
 
 # --- Implementations ---------------------------------------------------

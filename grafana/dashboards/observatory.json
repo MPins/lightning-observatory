@@ -59,8 +59,8 @@
     },
     {
       "type": "stat",
-      "title": "Nodes",
-      "description": "Nodes in the graph, zombies left out.",
+      "title": "Graph",
+      "description": "Every node and channel in the graph. Channels and capacity count each channel once.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -71,9 +71,27 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(observatory_nodes)",
-          "legendFormat": "__auto",
+          "expr": "sum(observatory_nodes) + sum(observatory_zombie_nodes)",
+          "legendFormat": "nodes",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "observatory_channels",
+          "legendFormat": "channels",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "observatory_network_capacity_sats / 1e8",
+          "legendFormat": "capacity",
+          "refId": "C"
         }
       ],
       "fieldConfig": {
@@ -92,7 +110,20 @@
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "capacity"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: BTC"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -103,14 +134,14 @@
           "values": false
         },
         "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
         "justifyMode": "auto",
         "orientation": "auto"
       },
       "gridPos": {
         "h": 4,
-        "w": 3,
+        "w": 8,
         "x": 0,
         "y": 1
       },
@@ -118,8 +149,8 @@
     },
     {
       "type": "stat",
-      "title": "Zombie nodes",
-      "description": "Nodes that signed neither a node_announcement nor a channel_update in the last 365 days. They are left out of every other node panel.",
+      "title": "Zombies",
+      "description": "Zombie nodes, left out of every other node panel (a zombie node signed neither a node_announcement nor a channel_update in the last 365 days), and the channels with a zombie on at least one end.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -131,8 +162,26 @@
             "uid": "${datasource}"
           },
           "expr": "sum(observatory_zombie_nodes)",
-          "legendFormat": "__auto",
+          "legendFormat": "nodes",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "observatory_zombie_channels",
+          "legendFormat": "channels",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "observatory_zombie_channels_capacity_sats / 1e8",
+          "legendFormat": "capacity",
+          "refId": "C"
         }
       ],
       "fieldConfig": {
@@ -151,7 +200,20 @@
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "capacity"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: BTC"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -162,23 +224,23 @@
           "values": false
         },
         "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
         "justifyMode": "auto",
         "orientation": "auto"
       },
       "gridPos": {
         "h": 4,
-        "w": 3,
-        "x": 3,
+        "w": 8,
+        "x": 8,
         "y": 1
       },
       "id": 3
     },
     {
       "type": "stat",
-      "title": "Zombie capacity",
-      "description": "Capacity of the zombie nodes' channels (a channel counts for both of its nodes).",
+      "title": "Live",
+      "description": "Nodes that are not zombies, which every other node panel counts, and the channels with no zombie on either end. Zombies plus live is the graph.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -189,14 +251,31 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(observatory_zombie_capacity_sats) / 1e8",
-          "legendFormat": "__auto",
+          "expr": "sum(observatory_nodes)",
+          "legendFormat": "nodes",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "observatory_channels - observatory_zombie_channels",
+          "legendFormat": "channels",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(observatory_network_capacity_sats - observatory_zombie_channels_capacity_sats) / 1e8",
+          "legendFormat": "capacity",
+          "refId": "C"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "suffix: BTC",
           "decimals": 0,
           "color": {
             "mode": "thresholds"
@@ -211,7 +290,20 @@
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "capacity"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: BTC"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -222,142 +314,23 @@
           "values": false
         },
         "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
         "justifyMode": "auto",
         "orientation": "auto"
       },
       "gridPos": {
         "h": 4,
-        "w": 3,
-        "x": 6,
+        "w": 8,
+        "x": 16,
         "y": 1
       },
       "id": 4
     },
     {
       "type": "stat",
-      "title": "Channels",
-      "description": "Channels in the graph, zombies' included.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "observatory_channels",
-          "legendFormat": "__auto",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "decimals": 0,
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
-        "justifyMode": "auto",
-        "orientation": "auto"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 9,
-        "y": 1
-      },
-      "id": 5
-    },
-    {
-      "type": "stat",
-      "title": "Capacity",
-      "description": "Capacity of all channels in the graph, each counted once.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "observatory_network_capacity_sats / 1e8",
-          "legendFormat": "__auto",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "suffix: BTC",
-          "decimals": 0,
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
-        "justifyMode": "auto",
-        "orientation": "auto"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 12,
-        "y": 1
-      },
-      "id": 6
-    },
-    {
-      "type": "stat",
       "title": "Active nodes",
-      "description": "Nodes with a channel_update within their implementation's refresh interval (lnd 25 h, Eclair 10 d + 1 h, CLN 13 d + 1 h, LDK and unknown 14 d).",
+      "description": "Live nodes with a channel_update within their implementation's refresh interval (lnd 25 h, Eclair 10 d + 1 h, CLN 13 d + 1 h, LDK and unknown 14 d).",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -407,16 +380,16 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 3,
-        "x": 15,
-        "y": 1
+        "w": 8,
+        "x": 0,
+        "y": 5
       },
-      "id": 7
+      "id": 5
     },
     {
       "type": "stat",
       "title": "Top 10 nodes' share of capacity",
-      "description": "Capacity of the 10 largest nodes divided by the summed node capacity (a channel counts for both of its nodes in both numbers).",
+      "description": "Capacity of the 10 largest live nodes divided by the summed live node capacity (a channel counts for both of its nodes in both numbers).",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -467,16 +440,16 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 3,
-        "x": 18,
-        "y": 1
+        "w": 8,
+        "x": 8,
+        "y": 5
       },
-      "id": 8
+      "id": 6
     },
     {
       "type": "stat",
       "title": "Nodes holding half the capacity",
-      "description": "Fewest nodes whose summed capacity reaches half of the total.",
+      "description": "Fewest live nodes whose summed capacity reaches half of the live total.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -526,22 +499,22 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 3,
-        "x": 21,
-        "y": 1
+        "w": 8,
+        "x": 16,
+        "y": 5
       },
-      "id": 9
+      "id": 7
     },
     {
       "type": "row",
       "title": "Implementations",
-      "id": 10,
+      "id": 8,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 5
+        "y": 9
       },
       "panels": []
     },
@@ -676,9 +649,9 @@
         "h": 8,
         "w": 16,
         "x": 0,
-        "y": 6
+        "y": 10
       },
-      "id": 11
+      "id": 9
     },
     {
       "type": "piechart",
@@ -814,9 +787,9 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 6
+        "y": 10
       },
-      "id": 12
+      "id": 10
     },
     {
       "type": "timeseries",
@@ -950,9 +923,9 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 14
+        "y": 18
       },
-      "id": 13
+      "id": 11
     },
     {
       "type": "timeseries",
@@ -1085,9 +1058,9 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 14
+        "y": 18
       },
-      "id": 14
+      "id": 12
     },
     {
       "type": "bargauge",
@@ -1139,9 +1112,9 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 22
+        "y": 26
       },
-      "id": 15
+      "id": 13
     },
     {
       "type": "timeseries",
@@ -1274,9 +1247,9 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 22
+        "y": 26
       },
-      "id": 16
+      "id": 14
     },
     {
       "type": "timeseries",
@@ -1411,20 +1384,20 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 22
+        "y": 26
       },
-      "id": 17
+      "id": 15
     },
     {
       "type": "row",
       "title": "Feature bits",
-      "id": 18,
+      "id": 16,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 30
+        "y": 34
       },
       "panels": []
     },
@@ -1897,20 +1870,20 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 31
+        "y": 35
       },
-      "id": 19
+      "id": 17
     },
     {
       "type": "row",
       "title": "Gossip activity",
-      "id": 20,
+      "id": 18,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 41
+        "y": 45
       },
       "panels": []
     },
@@ -1998,9 +1971,9 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 42
+        "y": 46
       },
-      "id": 21
+      "id": 19
     },
     {
       "type": "timeseries",
@@ -2059,9 +2032,9 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 42
+        "y": 46
       },
-      "id": 22
+      "id": 20
     },
     {
       "type": "timeseries",
@@ -2118,20 +2091,20 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 42
+        "y": 46
       },
-      "id": 23
+      "id": 21
     },
     {
       "type": "row",
       "title": "Concentration",
-      "id": 24,
+      "id": 22,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 50
+        "y": 54
       },
       "panels": []
     },
@@ -2192,9 +2165,9 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 51
+        "y": 55
       },
-      "id": 25
+      "id": 23
     },
     {
       "type": "timeseries",
@@ -2251,20 +2224,20 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 51
+        "y": 55
       },
-      "id": 26
+      "id": 24
     },
     {
       "type": "row",
       "title": "Reachability and location",
-      "id": 27,
+      "id": 25,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 59
+        "y": 63
       },
       "panels": []
     },
@@ -2326,9 +2299,9 @@
         "h": 10,
         "w": 8,
         "x": 0,
-        "y": 60
+        "y": 64
       },
-      "id": 28
+      "id": 26
     },
     {
       "type": "timeseries",
@@ -2386,9 +2359,9 @@
         "h": 10,
         "w": 16,
         "x": 8,
-        "y": 60
+        "y": 64
       },
-      "id": 29
+      "id": 27
     },
     {
       "type": "bargauge",
@@ -2440,9 +2413,9 @@
         "h": 10,
         "w": 6,
         "x": 0,
-        "y": 70
+        "y": 74
       },
-      "id": 30
+      "id": 28
     },
     {
       "type": "bargauge",
@@ -2495,9 +2468,9 @@
         "h": 10,
         "w": 6,
         "x": 6,
-        "y": 70
+        "y": 74
       },
-      "id": 31
+      "id": 29
     },
     {
       "type": "bargauge",
@@ -2549,9 +2522,9 @@
         "h": 10,
         "w": 6,
         "x": 12,
-        "y": 70
+        "y": 74
       },
-      "id": 32
+      "id": 30
     },
     {
       "type": "bargauge",
@@ -2604,9 +2577,9 @@
         "h": 10,
         "w": 6,
         "x": 18,
-        "y": 70
+        "y": 74
       },
-      "id": 33
+      "id": 31
     },
     {
       "type": "text",
@@ -2623,20 +2596,20 @@
         "h": 2,
         "w": 24,
         "x": 0,
-        "y": 80
+        "y": 84
       },
-      "id": 34
+      "id": 32
     },
     {
       "type": "row",
       "title": "Observatory",
-      "id": 35,
+      "id": 33,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 82
+        "y": 86
       },
       "panels": []
     },
@@ -2711,9 +2684,9 @@
         "h": 4,
         "w": 6,
         "x": 0,
-        "y": 83
+        "y": 87
       },
-      "id": 36
+      "id": 34
     },
     {
       "type": "stat",
@@ -2775,9 +2748,9 @@
         "h": 4,
         "w": 6,
         "x": 6,
-        "y": 83
+        "y": 87
       },
-      "id": 37
+      "id": 35
     },
     {
       "type": "stat",
@@ -2838,9 +2811,9 @@
         "h": 4,
         "w": 6,
         "x": 12,
-        "y": 83
+        "y": 87
       },
-      "id": 38
+      "id": 36
     },
     {
       "type": "stat",
@@ -2900,9 +2873,9 @@
         "h": 4,
         "w": 6,
         "x": 18,
-        "y": 83
+        "y": 87
       },
-      "id": 39
+      "id": 37
     }
   ]
 }

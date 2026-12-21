@@ -176,9 +176,13 @@ func FromGraph(g *graph.Graph, now time.Time, loc Geo) []Family {
 		}
 	}
 
-	var networkSats int64
+	var networkSats, zombieChans, zombieChanSats int64
 	for c := range g.Channels() {
 		networkSats += c.CapacitySat
+		if isZombie[c.Node1] || isZombie[c.Node2] {
+			zombieChans++
+			zombieChanSats += c.CapacitySat
+		}
 		for _, side := range []struct {
 			pk graph.PubKey
 			p  *graph.Policy
@@ -223,6 +227,10 @@ func FromGraph(g *graph.Graph, now time.Time, loc Geo) []Family {
 			"Nodes that signed neither a node_announcement nor a channel_update in the last 365 days, by implementation. They are left out of every other node metric.", Gauge),
 		zombieCap.family("observatory_zombie_capacity_sats",
 			"Capacity of the zombie nodes' channels. A channel counts for both of its nodes.", Gauge),
+		single("observatory_zombie_channels",
+			"Channels with a zombie node on at least one end.", Gauge, float64(zombieChans)),
+		single("observatory_zombie_channels_capacity_sats",
+			"Capacity of the channels with a zombie node on at least one end, each counted once.", Gauge, float64(zombieChanSats)),
 		single("observatory_channels", "Channels in the graph.", Gauge, float64(g.ChannelCount())),
 		single("observatory_network_capacity_sats",
 			"Capacity of all channels, each counted once.", Gauge, float64(networkSats)),
