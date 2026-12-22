@@ -159,8 +159,8 @@ place([
           "(lnd 25 h, Eclair 10 d + 1 h, CLN 13 d + 1 h, LDK and unknown 14 d).",
           "sum(observatory_active_nodes)", decimals=0), 8),
     (stat("Top 10 nodes' share of capacity",
-          "Capacity of the 10 largest live nodes divided by the summed live node capacity "
-          "(a channel counts for both of its nodes in both numbers).",
+          "Capacity of the 10 largest live nodes divided by the live capacity "
+          "(each end of a channel gets half of it in both numbers).",
           'observatory_top_nodes_capacity_sats{top="10"} / scalar(sum(observatory_capacity_sats))',
           "percentunit", 1), 8),
     (stat("Nodes holding half the capacity",
@@ -176,12 +176,12 @@ place([
     (pie("Node share", "Latest share of nodes by implementation.",
          [tgt(BY_IMPL, "{{implementation}}", instant=True)]), 8),
     (ts("Capacity by implementation (BTC)",
-        "Capacity of the channels each implementation is part of. A channel between two "
-        "implementations counts for both, so the series add up to twice the network capacity.",
+        "Capacity of each implementation's live nodes. Each end of a channel gets half of it, "
+        "so a channel between two implementations is split between them.",
         [tgt("observatory_capacity_sats / 1e8", "{{implementation}}")], BTC, 0), 16),
     (pie("Capacity share (BTC)",
-         "Latest share of the summed node capacity by implementation. A channel counts for "
-         "both of its nodes, so each implementation's share is of that doubled total.",
+         "Latest share of the live capacity by implementation. Each end of a channel gets "
+         "half of it.",
          [tgt("observatory_capacity_sats / 1e8", "{{implementation}}", instant=True)]), 8),
     (ts("Active nodes by implementation",
         "Nodes with a recent channel_update, measured against each implementation's refresh interval.",

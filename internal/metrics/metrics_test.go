@@ -84,9 +84,9 @@ func TestFromGraph(t *testing.T) {
 		`observatory_nodes{implementation="cln",layer="features"}`:         1,
 		`observatory_nodes{implementation="unknown",layer="none"}`:         1,
 		`observatory_classifier_conflicts{implementation="lnd"}`:           0,
-		`observatory_capacity_sats{implementation="lnd"}`:                  1_500_000,
-		`observatory_capacity_sats{implementation="cln"}`:                  1_200_000,
-		`observatory_capacity_sats{implementation="unknown"}`:              700_000,
+		`observatory_capacity_sats{implementation="lnd"}`:                  750_000,
+		`observatory_capacity_sats{implementation="cln"}`:                  600_000,
+		`observatory_capacity_sats{implementation="unknown"}`:              350_000,
 		`observatory_capacity_sats{implementation="eclair"}`:               0,
 		`observatory_feature_nodes{bit="9",implementation="lnd"}`:          1,
 		`observatory_feature_nodes{bit="9",implementation="cln"}`:          1,
@@ -116,7 +116,7 @@ func TestFromGraph(t *testing.T) {
 		`observatory_channel_update_age_seconds_sum{implementation="cln"}`:                 23 * day,
 		`observatory_channel_update_age_seconds_count{implementation="eclair"}`:            0,
 		// Node capacities 1.5 M, 1.2 M, 0.7 M: the first two pass half of 3.4 M.
-		`observatory_top_nodes_capacity_sats{top="10"}`: 3_400_000,
+		`observatory_top_nodes_capacity_sats{top="10"}`: 1_700_000,
 		`observatory_nodes_holding_half_capacity`:       2,
 		`observatory_channels`:                          3,
 		`observatory_network_capacity_sats`:             1_700_000,
@@ -184,12 +184,12 @@ func TestZombies(t *testing.T) {
 		`observatory_zombie_nodes{implementation="lnd"}`:             1,
 		`observatory_zombie_nodes{implementation="unknown"}`:         1,
 		`observatory_zombie_nodes{implementation="cln"}`:             0,
-		`observatory_zombie_capacity_sats{implementation="lnd"}`:     1000,
-		`observatory_zombie_capacity_sats{implementation="unknown"}`: 100,
+		`observatory_zombie_capacity_sats{implementation="lnd"}`:     500,
+		`observatory_zombie_capacity_sats{implementation="unknown"}`: 50,
 		`observatory_nodes{implementation="lnd",layer="features"}`:   1,
 		`observatory_nodes{implementation="unknown",layer="none"}`:   1,
-		`observatory_capacity_sats{implementation="lnd"}`:            1110,
-		`observatory_capacity_sats{implementation="unknown"}`:        10,
+		`observatory_capacity_sats{implementation="lnd"}`:            555,
+		`observatory_capacity_sats{implementation="unknown"}`:        5,
 		`observatory_feature_nodes{bit="31",implementation="lnd"}`:   1,
 		`observatory_reachability_nodes{network="none"}`:             2,
 		// Y's 400-day-old policy leaves the policy and age metrics too.
@@ -205,6 +205,19 @@ func TestZombies(t *testing.T) {
 		if v, ok := got[k]; !ok || v != w {
 			t.Errorf("%s = %v (present %v), want %v", k, v, ok, w)
 		}
+	}
+
+	// Each end gets half of a channel, so live and zombie capacity add up
+	// to the network capacity.
+	var sum float64
+	for k, v := range got {
+		if strings.HasPrefix(k, "observatory_capacity_sats{") ||
+			strings.HasPrefix(k, "observatory_zombie_capacity_sats{") {
+			sum += v
+		}
+	}
+	if w := got["observatory_network_capacity_sats"]; sum != w {
+		t.Errorf("live + zombie capacity = %v, want the network capacity %v", sum, w)
 	}
 }
 

@@ -58,7 +58,10 @@ type Geo struct {
 }
 
 // FromGraph computes the graph metrics at time now. A node's capacity is
-// the sum of its channels, so a channel counts for both of its nodes.
+// the sum of its channels. The implementation, zombie and top-node sums
+// give each end half of a channel, so they add up to the network
+// capacity; the reachability, feature and location sums count a channel
+// for both of its nodes.
 func FromGraph(g *graph.Graph, now time.Time, loc Geo) []Family {
 	var (
 		reachNodes = newVec("network")
@@ -127,10 +130,11 @@ func FromGraph(g *graph.Graph, now time.Time, loc Geo) []Family {
 		if n.LastUpdate.After(signed) {
 			signed = n.LastUpdate
 		}
+		half := float64(sats) / 2
 		if now.Sub(signed) >= zombieAfter {
 			isZombie[n.PubKey] = true
 			zombies.add(1, impl)
-			zombieCap.add(float64(sats), impl)
+			zombieCap.add(half, impl)
 			continue
 		}
 
@@ -138,8 +142,8 @@ func FromGraph(g *graph.Graph, now time.Time, loc Geo) []Family {
 		if r.Conflict {
 			conflicts.add(1, impl)
 		}
-		capacity.add(float64(sats), impl)
-		nodeCaps = append(nodeCaps, float64(sats))
+		capacity.add(half, impl)
+		nodeCaps = append(nodeCaps, half)
 		for bit := range n.Features {
 			b := strconv.FormatUint(uint64(bit), 10)
 			featNodes.add(1, b, impl)
@@ -208,7 +212,7 @@ func FromGraph(g *graph.Graph, now time.Time, loc Geo) []Family {
 		conflicts.family("observatory_classifier_conflicts",
 			"Nodes whose classifier layers point to different implementations, by the implementation chosen.", Gauge),
 		capacity.family("observatory_capacity_sats",
-			"Capacity of the channels of each implementation's nodes. A channel counts for both of its nodes, so the sum over implementations is twice the network capacity.", Gauge),
+			"Capacity of each implementation's nodes. Each end of a channel gets half of it, so live and zombie capacity add up to the network capacity.", Gauge),
 		featNodes.family("observatory_feature_nodes",
 			"Nodes announcing each feature bit, by implementation.", Gauge),
 		featCap.family("observatory_feature_capacity_sats",
@@ -226,7 +230,7 @@ func FromGraph(g *graph.Graph, now time.Time, loc Geo) []Family {
 		zombies.family("observatory_zombie_nodes",
 			"Nodes that signed neither a node_announcement nor a channel_update in the last 365 days, by implementation. They are left out of every other node metric.", Gauge),
 		zombieCap.family("observatory_zombie_capacity_sats",
-			"Capacity of the zombie nodes' channels. A channel counts for both of its nodes.", Gauge),
+			"Capacity of the zombie nodes. Each end of a channel gets half of it.", Gauge),
 		single("observatory_zombie_channels",
 			"Channels with a zombie node on at least one end.", Gauge, float64(zombieChans)),
 		single("observatory_zombie_channels_capacity_sats",
@@ -345,13 +349,13 @@ func ageFamily(ages map[classify.Implementation]*histogram) Family {
 	return f
 }
 
-// topFamily sums the capacity of the largest nodes. Divided by
-// sum(observatory_capacity_sats), it gives their share.
+// topFamily sums the half-channel capacity of the largest nodes. Divided
+// by sum(observatory_capacity_sats), it gives their share.
 func topFamily(nodeCaps []float64) Family {
 	slices.SortFunc(nodeCaps, func(a, b float64) int { return cmp.Compare(b, a) })
 	f := Family{
 		Name: "observatory_top_nodes_capacity_sats",
-		Help: "Summed capacity of the top N nodes by capacity. A channel counts for both of its nodes; divide by sum(observatory_capacity_sats) for the share.",
+		Help: "Summed capacity of the top N nodes by capacity, each end of a channel getting half of it; divide by sum(observatory_capacity_sats) for the share.",
 		Kind: Gauge,
 	}
 	for _, n := range tops {

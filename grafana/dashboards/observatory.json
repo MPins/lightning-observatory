@@ -354,7 +354,7 @@
     {
       "type": "stat",
       "title": "Top 10 nodes' share of capacity",
-      "description": "Capacity of the 10 largest live nodes divided by the summed live node capacity (a channel counts for both of its nodes in both numbers).",
+      "description": "Capacity of the 10 largest live nodes divided by the live capacity (each end of a channel gets half of it in both numbers).",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -763,7 +763,7 @@
     {
       "type": "timeseries",
       "title": "Capacity by implementation (BTC)",
-      "description": "Capacity of the channels each implementation is part of. A channel between two implementations counts for both, so the series add up to twice the network capacity.",
+      "description": "Capacity of each implementation's live nodes. Each end of a channel gets half of it, so a channel between two implementations is split between them.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -899,7 +899,7 @@
     {
       "type": "piechart",
       "title": "Capacity share (BTC)",
-      "description": "Latest share of the summed node capacity by implementation. A channel counts for both of its nodes, so each implementation's share is of that doubled total.",
+      "description": "Latest share of the live capacity by implementation. Each end of a channel gets half of it.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"

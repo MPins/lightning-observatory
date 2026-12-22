@@ -41,8 +41,10 @@ change; `v0.1.0` closes phase 1 of the [roadmap](docs/roadmap.md).
   `cltv_expiry_delta`, capacity of the top 10/50/100 nodes and the nodes
   holding half of it, channels and network capacity, `observatory_build_info`,
   and the observatory's own update, refresh-failure and last-refresh
-  metrics. A node's capacity counts each of its channels, so a channel
-  counts for both of its nodes. The text format is written by
+  metrics. Capacity by implementation, of zombies and of the top nodes
+  gives each end of a channel half of it, so it adds up to the network
+  capacity; reachability, feature and location capacity count a channel
+  for both of its nodes. The text format is written by
   `internal/metrics`, with no Prometheus library.
 - `regtest/check.sh` also compares `/metrics` with `lncli describegraph`
   and runs `promtool check metrics` on it.
