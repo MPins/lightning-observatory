@@ -2,10 +2,11 @@
 # Integration check for the lnd source (phase 1 exit criterion): on a regtest
 # network, the number of nodes the observatory sees must equal
 # `lncli describegraph | jq '.nodes | length'` after the snapshot, after a
-# change that arrives through the update stream, and after a periodic
-# snapshot replaces the graph. /metrics must show the same counts, place an
-# address bob announces in the country and AS of the small DB-IP files next
-# to this script, and pass `promtool check metrics`.
+# change that arrives through the update stream, after a periodic snapshot
+# replaces the graph, and after alice restarts and the observatory
+# resubscribes. /metrics must show the same counts, place an address bob
+# announces in the country and AS of the small DB-IP files next to this
+# script, and pass `promtool check metrics`.
 #
 # Usage: regtest/check.sh   (from the repository root; needs Docker, jq and curl)
 # Leaves nothing running: the network is removed on exit.
@@ -141,5 +142,18 @@ echo "== starting a second observatory that refreshes every 2 s"
 start_obs "$work/refresh.log" 2s 9852
 wait_for "a graph refresh" grep -q "graph refreshed" "$work/refresh.log"
 check "refresh" "$work/refresh.log"
+
+echo "== restarting alice; the observatory resubscribes and resyncs"
+"${compose[@]}" restart alice >/dev/null
+wait_for "alice rpc" lncli alice getinfo
+wait_for "the observatory to resync" grep -q "graph resynced" "$work/obs.log"
+check "resync" "$work/obs.log"
+wait_for "alice reconnected to bob" bash -c "$(declare -f lncli); compose=(${compose[*]}); \
+	[[ \$(lncli alice listpeers | jq '.peers | length') == 1 ]]"
+lncli alice openchannel --node_key "$bob_id" --local_amt 400000 >/dev/null
+mine 6
+wait_for "third channel in alice's graph" bash -c "$(declare -f lncli graph_counts); \
+	compose=(${compose[*]}); [[ \$(graph_counts) == '2 3' ]]"
+check "stream after resync" "$work/obs.log"
 
 echo "PASS"

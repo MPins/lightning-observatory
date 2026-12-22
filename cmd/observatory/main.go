@@ -121,8 +121,7 @@ func loadGeo(countryPath, asnPath string) (metrics.Geo, error) {
 }
 
 func run(ctx context.Context, cfg lnd.Config, loc metrics.Geo, metricsAddr string, logEvery, refreshEvery time.Duration) error {
-	build := version.Get()
-	slog.Info("starting", "version", build.String(), "lnd", cfg.Host)
+	slog.Info("starting", "version", version.Get().String(), "lnd", cfg.Host)
 
 	// Listen before loading the graph, so a busy port fails at once, but
 	// serve only after: a scrape before then would see an empty graph.
@@ -137,7 +136,18 @@ func run(ctx context.Context, cfg lnd.Config, loc metrics.Geo, metricsAddr strin
 		return err
 	}
 	defer src.Close()
+	return follow(ctx, src, ln, loc, logEvery, refreshEvery)
+}
 
+// Waits before resubscribing after the stream ends, doubled after each
+// failed attempt.
+var retryMin, retryMax = time.Second, time.Minute
+
+// follow loads the graph from src, keeps it up to date and serves its
+// metrics on ln until ctx ends. When the stream ends it resubscribes and
+// takes a new snapshot, since updates sent while it was down are lost.
+func follow(ctx context.Context, src graph.Source, ln net.Listener, loc metrics.Geo, logEvery, refreshEvery time.Duration) error {
+	build := version.Get()
 	g, updates, err := graph.Load(ctx, src)
 	if err != nil {
 		return err
@@ -156,10 +166,42 @@ func run(ctx context.Context, cfg lnd.Config, loc metrics.Geo, metricsAddr strin
 	slog.Info("serving metrics", "addr", "http://"+ln.Addr().String()+"/metrics")
 
 	type snapResult struct {
-		snap graph.Snapshot
-		err  error
+		snap  graph.Snapshot
+		err   error
+		epoch int
 	}
 	snaps := make(chan snapResult, 1)
+	type subResult struct {
+		updates <-chan graph.Update
+		err     error
+	}
+	// Subscribing waits for the connection, so it runs aside and scrapes
+	// are still answered meanwhile.
+	subs := make(chan subResult, 1)
+
+	var (
+		// epoch counts the times the stream ended. A snapshot started in
+		// an earlier epoch may miss updates sent while the stream was down.
+		epoch int
+		// synced is false from the end of a stream until a snapshot taken
+		// after resubscribing replaces the graph.
+		synced = true
+		wait   = retryMin
+		retry  <-chan time.Time
+	)
+	startRefresh := func() {
+		tr.StartRefresh()
+		e := epoch
+		go func() {
+			snap, err := src.Snapshot(ctx)
+			snaps <- snapResult{snap, err, e}
+		}()
+	}
+	retryLater := func() {
+		slog.Info("retrying lnd", "in", wait)
+		retry = time.After(wait)
+		wait = min(2*wait, retryMax)
+	}
 
 	logTick := time.NewTicker(logEvery)
 	defer logTick.Stop()
@@ -172,30 +214,79 @@ func run(ctx context.Context, cfg lnd.Config, loc metrics.Geo, metricsAddr strin
 				if ctx.Err() != nil {
 					return nil
 				}
-				return fmt.Errorf("lnd graph stream closed")
+				st.disconnects++
+				slog.Warn("lnd graph stream closed; resubscribing")
+				updates = nil
+				epoch++
+				synced = false
+				retryLater()
+				continue
 			}
 			tr.Apply(u)
 			st.updates[updateType(u)]++
 
-		case <-refreshTick.C:
-			if tr.Refreshing() {
+		case <-retry:
+			retry = nil
+			if updates == nil {
+				go func() {
+					ch, err := src.Subscribe(ctx)
+					subs <- subResult{ch, err}
+				}()
 				continue
 			}
-			tr.StartRefresh()
-			go func() {
-				snap, err := src.Snapshot(ctx)
-				snaps <- snapResult{snap, err}
-			}()
+			// A refresh from an old epoch is discarded when it returns,
+			// and a new one starts then.
+			if !tr.Refreshing() {
+				startRefresh()
+			}
+
+		case r := <-subs:
+			if r.err != nil {
+				slog.Error("lnd resubscribe failed", "err", r.err)
+				retryLater()
+				continue
+			}
+			updates = r.updates
+			if !tr.Refreshing() {
+				startRefresh()
+			}
+
+		case <-refreshTick.C:
+			// Out of sync, the retry above takes the next snapshot.
+			if tr.Refreshing() || !synced {
+				continue
+			}
+			startRefresh()
 
 		case r := <-snaps:
-			if r.err != nil {
+			if r.err != nil || r.epoch != epoch {
 				tr.AbortRefresh()
-				st.refreshFailures++
-				slog.Error("graph refresh failed; keeping the current graph", "err", r.err)
+				if r.err != nil {
+					st.refreshFailures++
+					slog.Error("graph refresh failed; keeping the current graph", "err", r.err)
+				}
+				switch {
+				case synced:
+				case updates == nil:
+					// Resubscribing; a snapshot follows it.
+				case r.err != nil:
+					// lnd is not answering yet.
+					if retry == nil {
+						retryLater()
+					}
+				default:
+					startRefresh()
+				}
 				continue
 			}
 			tr.FinishRefresh(r.snap)
 			st.lastRefresh = time.Now()
+			if !synced {
+				synced = true
+				wait = retryMin
+				logSize(tr.Graph(), "graph resynced")
+				continue
+			}
 			logSize(tr.Graph(), "graph refreshed")
 
 		case reply := <-scrapes:
@@ -245,6 +336,7 @@ func metricsHandler(scrapes chan<- chan []byte) http.Handler {
 type stats struct {
 	updates         [3]float64 // by updateTypes
 	refreshFailures float64
+	disconnects     float64
 	lastRefresh     time.Time
 }
 
@@ -277,6 +369,11 @@ func (s *stats) families() []metrics.Family {
 			Name: "observatory_refresh_failures_total",
 			Help: "Periodic snapshots that failed; the graph was kept.",
 			Kind: metrics.Counter, Samples: []metrics.Sample{{Value: s.refreshFailures}},
+		},
+		{
+			Name: "observatory_stream_disconnects_total",
+			Help: "Times the source's update stream ended; the observatory resubscribes and takes a new snapshot.",
+			Kind: metrics.Counter, Samples: []metrics.Sample{{Value: s.disconnects}},
 		},
 		{
 			Name: "observatory_last_refresh_timestamp_seconds",

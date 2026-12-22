@@ -30,6 +30,12 @@ change; `v0.1.0` closes phase 1 of the [roadmap](docs/roadmap.md).
   channels and orphan nodes it prunes and may deliver notifications out of
   order. Updates that arrive during a refresh are replayed on the new
   graph, and a policy older than the stored one is dropped.
+- When lnd's update stream ends (lnd restarted, network dropped), the
+  observatory resubscribes, waiting from 1 second up to a minute between
+  attempts, and replaces the graph with a snapshot taken after the new
+  subscription, since updates sent while it was down are lost. It keeps
+  serving the last graph meanwhile; `observatory_stream_disconnects_total`
+  counts the drops.
 - `observatory --help` describes the command with a usage line and an
   example; a missing `--lnd.tlscert` or `--lnd.macaroon` is reported by
   name, with the help, and exits with status 2.
