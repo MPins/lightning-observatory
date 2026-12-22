@@ -1,0 +1,24 @@
+# Alertmanager configuration for the observatory: Prometheus evaluates
+# prometheus/alerts.yml and sends what fires here, and this sends it to a
+# Telegram chat. compose.yml mounts this directory at /etc/alertmanager.
+#
+# The bot token and the chat id are read from files in secrets/, which git
+# ignores; README.md says how to create them.
+
+route:
+  receiver: telegram
+  # One message per alert name; a second alert of the same name within
+  # group_interval joins the next message.
+  group_by: [alertname]
+  group_wait: 1m
+  group_interval: 10m
+  # Remind every 12 hours while an alert keeps firing.
+  repeat_interval: 12h
+
+receivers:
+  - name: telegram
+    telegram_configs:
+      - bot_token_file: /etc/alertmanager/secrets/telegram_bot_token
+        chat_id_file: /etc/alertmanager/secrets/telegram_chat_id
+        # Also say when an alert stops firing.
+        send_resolved: true

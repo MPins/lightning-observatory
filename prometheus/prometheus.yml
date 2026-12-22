@@ -11,6 +11,13 @@ global:
 rule_files:
   - alerts.yml
 
+# Alerts that fire go to the Alertmanager in compose.yml, which sends them
+# to Telegram.
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["localhost:9093"]
+
 scrape_configs:
   # alerts.yml refers to this job name.
   - job_name: observatory

@@ -47,8 +47,8 @@ panels, add `--geo.country` and `--geo.asn` with the monthly
 [DB-IP Lite](https://db-ip.com/db/lite.php) country and ASN files
 (`.csv.gz`, read once at startup).
 
-[`compose.yml`](compose.yml) starts Prometheus and Grafana on the same
-machine:
+[`compose.yml`](compose.yml) starts Prometheus, Alertmanager and Grafana
+on the same machine:
 
 ```sh
 docker compose up -d
@@ -57,6 +57,24 @@ docker compose up -d
 - Prometheus ([`prometheus/prometheus.yml`](prometheus/prometheus.yml))
   scrapes the observatory every minute, keeps 5 years of history and
   evaluates the [alert rules](prometheus/alerts.yml).
+- Alertmanager ([`alertmanager/alertmanager.yml`](alertmanager/alertmanager.yml))
+  sends the alerts that fire, and their resolution, to a Telegram chat.
+  It needs two files in `alertmanager/secrets/`, which git ignores:
+
+  1. Create a bot with [@BotFather](https://t.me/BotFather) (`/newbot`)
+     and save the token it gives:
+     `echo 'TOKEN' > alertmanager/secrets/telegram_bot_token`.
+  2. Send any message to the bot, then read your chat id from
+     `curl -s https://api.telegram.org/botTOKEN/getUpdates`
+     (`result[].message.chat.id`) and save it:
+     `echo 'CHAT_ID' > alertmanager/secrets/telegram_chat_id`.
+  3. `chmod 644 alertmanager/secrets/*`: Alertmanager runs as `nobody` in
+     its container and must read them.
+
+  Alertmanager reads the files only when it sends, so without them it
+  starts and every notification fails in `docker compose logs
+  alertmanager`. Firing alerts are also listed on
+  `localhost:9090/alerts` and `localhost:9093`.
 - Grafana on `localhost:3000` (`admin` / `admin` on first login) opens
   with the [dashboard](grafana/dashboards/observatory.json). The same JSON
   can be imported into an existing Grafana; it asks for a Prometheus data
@@ -74,8 +92,8 @@ through a source interface and do not know where it came from:
    `SubscribeChannelGraph`. Needs only a `readonly` macaroon.
 2. **Gossip** (later): connect to the network as a peer (BOLT 7).
 
-Alerts are Prometheus rules kept in this repository; the service has no
-alerting or UI of its own. Detecting the *version* of an implementation is
+Alerts are Prometheus rules kept in this repository and delivered by
+Alertmanager; the service has no alerting or UI of its own. Detecting the *version* of an implementation is
 out of scope, because there is no reliable signal for it.
 
 ## Fingerprints

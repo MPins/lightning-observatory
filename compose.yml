@@ -1,12 +1,13 @@
-# Prometheus and Grafana for the observatory, which runs on the host next
-# to lnd (see README.md). Start with:
+# Prometheus, Alertmanager and Grafana for the observatory, which runs on
+# the host next to lnd (see README.md). Start with:
 #
 #   docker compose up -d
 #
-# Both containers use the host network so Prometheus can scrape the
+# The containers use the host network so Prometheus can scrape the
 # observatory on localhost:9850. They listen on 127.0.0.1 only:
-#   Prometheus  http://localhost:9090
-#   Grafana     http://localhost:3000  (admin / admin on first login)
+#   Prometheus    http://localhost:9090
+#   Alertmanager  http://localhost:9093  (sends alerts to Telegram)
+#   Grafana       http://localhost:3000  (admin / admin on first login)
 #
 # History lives in the prometheus-data volume, kept for 5 years.
 
@@ -24,6 +25,21 @@ services:
       - ./prometheus:/etc/prometheus:ro
       - prometheus-data:/prometheus
 
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    network_mode: host
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --web.listen-address=127.0.0.1:9093
+      # A single instance: no cluster port, which would listen on every
+      # interface.
+      - --cluster.listen-address=
+    volumes:
+      - ./alertmanager:/etc/alertmanager:ro
+      - alertmanager-data:/alertmanager
+
   grafana:
     image: grafana/grafana:13.4.0
     network_mode: host
@@ -39,4 +55,5 @@ services:
 
 volumes:
   prometheus-data:
+  alertmanager-data:
   grafana-data:

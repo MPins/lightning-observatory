@@ -75,6 +75,9 @@ change; `v0.1.0` closes phase 1 of the [roadmap](docs/roadmap.md).
   a third; plus the observatory down and the graph not refreshed for 3
   hours. `prometheus/alerts_test.yml` tests each threshold with
   `promtool test rules`.
+- `compose.yml` runs Alertmanager, which sends the alerts that fire and
+  their resolution to a Telegram chat. The bot token and chat id are read
+  from `alertmanager/secrets/`, which git ignores.
 - Grafana dashboard `grafana/dashboards/observatory.json` on the new
   metrics: network totals, implementations (nodes, capacity, active nodes,
   classifier layers and conflicts, default fees), feature bits, gossip
