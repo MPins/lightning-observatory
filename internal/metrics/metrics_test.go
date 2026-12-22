@@ -165,41 +165,56 @@ func TestInactiveAndConflict(t *testing.T) {
 //
 // Channels A-Z 1,000, A-Y 100 and A-O 10 sat.
 func TestZombies(t *testing.T) {
-	a, z, y, o := graphtest.Key(1), graphtest.Key(2), graphtest.Key(3), graphtest.Key(4)
+	a, z, y, o, n := graphtest.Key(1), graphtest.Key(2), graphtest.Key(3), graphtest.Key(4), graphtest.Key(5)
 	const day = 24 * time.Hour
+	// scid gives a channel ID at block h; channel 5 sets the tip at 10000.
+	scid := func(h, i uint64) uint64 { return h<<40 | i }
 	g := graph.New()
 	g.AddNode(graph.Node{PubKey: a, Features: graph.NewFeatures(31)})
-	g.AddNode(graph.Node{PubKey: z, Features: graph.NewFeatures(31), LastUpdate: now.Add(-730 * day)})
+	g.AddNode(graph.Node{PubKey: z, Features: graph.NewFeatures(31)})
 	g.AddNode(graph.Node{PubKey: y})
-	g.AddNode(graph.Node{PubKey: o, LastUpdate: now.Add(-3 * 365 * day)})
-	g.AddChannel(graph.Channel{ID: 1, Node1: a, Node2: z, CapacitySat: 1000,
+	g.AddNode(graph.Node{PubKey: o})
+	g.AddNode(graph.Node{PubKey: n})
+	// Old, one direction missing: zombie.
+	g.AddChannel(graph.Channel{ID: scid(1000, 1), Node1: a, Node2: z, CapacitySat: 1000,
 		Node1Policy: policy(80, 1, 2*time.Hour, false)})
-	g.AddChannel(graph.Channel{ID: 2, Node1: a, Node2: y, CapacitySat: 100,
-		Node2Policy: policy(144, 1, 400*day, false)})
-	g.AddChannel(graph.Channel{ID: 3, Node1: a, Node2: o, CapacitySat: 10,
+	// Old, no channel_update at all: zombie.
+	g.AddChannel(graph.Channel{ID: scid(1000, 2), Node1: a, Node2: y, CapacitySat: 100})
+	// Old, both directions within 14 days: live.
+	g.AddChannel(graph.Channel{ID: scid(1000, 3), Node1: a, Node2: o, CapacitySat: 10,
+		Node1Policy: policy(80, 1, 2*time.Hour, false),
 		Node2Policy: policy(144, 1, 10*day, false)})
+	// Old, one direction 20 days old: zombie.
+	g.AddChannel(graph.Channel{ID: scid(1000, 4), Node1: a, Node2: z, CapacitySat: 2000,
+		Node1Policy: policy(80, 1, 2*time.Hour, false),
+		Node2Policy: policy(80, 1, 20*day, false)})
+	// Younger than 2016 blocks, no channel_update yet: live.
+	g.AddChannel(graph.Channel{ID: scid(10000, 5), Node1: a, Node2: n, CapacitySat: 2})
 
 	got := parse(t, Encode(FromGraph(g, now, Geo{})))
 	for k, w := range map[string]float64{
-		`observatory_zombie_nodes{implementation="lnd"}`:             1,
-		`observatory_zombie_nodes{implementation="unknown"}`:         1,
-		`observatory_zombie_nodes{implementation="cln"}`:             0,
-		`observatory_zombie_capacity_sats{implementation="lnd"}`:     500,
+		// Z and Y have only zombie channels; A, O and N have a live one.
+		`observatory_zombie_nodes{implementation="lnd"}`:     1,
+		`observatory_zombie_nodes{implementation="unknown"}`: 1,
+		`observatory_zombie_nodes{implementation="cln"}`:     0,
+		// Each end of channels 1, 2 and 4 adds half.
+		`observatory_zombie_capacity_sats{implementation="lnd"}`:     3050,
 		`observatory_zombie_capacity_sats{implementation="unknown"}`: 50,
 		`observatory_nodes{implementation="lnd",layer="features"}`:   1,
-		`observatory_nodes{implementation="unknown",layer="none"}`:   1,
-		`observatory_capacity_sats{implementation="lnd"}`:            555,
-		`observatory_capacity_sats{implementation="unknown"}`:        5,
-		`observatory_feature_nodes{bit="31",implementation="lnd"}`:   1,
-		`observatory_reachability_nodes{network="none"}`:             2,
-		// Y's 400-day-old policy leaves the policy and age metrics too.
+		`observatory_nodes{implementation="unknown",layer="none"}`:   2,
+		// Live nodes count only their live channels: A 10+2, O 10, N 2.
+		`observatory_capacity_sats{implementation="lnd"}`:          6,
+		`observatory_capacity_sats{implementation="unknown"}`:      6,
+		`observatory_feature_nodes{bit="31",implementation="lnd"}`: 1,
+		`observatory_reachability_nodes{network="none"}`:           3,
+		// Only channel 3's policies reach the policy and age metrics.
 		`observatory_channel_policies{disabled="false"}`:                         2,
 		`observatory_channel_update_age_seconds_count{implementation="unknown"}`: 1,
-		// A-Z and A-Y have a zombie end; A-O does not.
-		`observatory_zombie_channels`: 2,
+		`observatory_channel_update_age_seconds_count{implementation="lnd"}`:     1,
+		`observatory_zombie_channels`:                                            3,
 		// The graph totals still count every channel.
-		`observatory_channels`:              3,
-		`observatory_network_capacity_sats`: 1110,
+		`observatory_channels`:              5,
+		`observatory_network_capacity_sats`: 3112,
 	} {
 		if v, ok := got[k]; !ok || v != w {
 			t.Errorf("%s = %v (present %v), want %v", k, v, ok, w)

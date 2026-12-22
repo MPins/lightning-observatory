@@ -129,8 +129,9 @@ BY_IMPL = "sum by (implementation) (observatory_nodes)"
 
 # --- Network -----------------------------------------------------------
 row("Network")
-ZOMBIE = ("a zombie node signed neither a node_announcement nor a channel_update "
-          "in the last 365 days")
+ZOMBIE = ("a zombie channel is one Eclair and LDK would prune: more than 2016 blocks "
+          "old, with a direction that has no channel_update or one older than 14 days; "
+          "a zombie node has only zombie channels")
 # Three blocks: the whole graph, its zombies and the rest. Channels and
 # capacity count each channel once, so zombie plus live is the graph.
 def block(title, desc, nodes, channels, sats):
@@ -146,13 +147,12 @@ place([
            "sum(observatory_nodes) + sum(observatory_zombie_nodes)",
            "observatory_channels", "observatory_network_capacity_sats"), 8),
     (block("Zombies", f"Zombie nodes, left out of every other node panel ({ZOMBIE}), "
-           "the channels with a zombie on at least one end, and the zombies' capacity "
-           "(half of each channel).",
+           "the zombie channels, and their capacity.",
            "sum(observatory_zombie_nodes)",
            "observatory_zombie_channels", "sum(observatory_zombie_capacity_sats)"), 8),
     (block("Live", "Nodes that are not zombies, which every other node panel counts, "
-           "the channels with no zombie on either end, and the live nodes' capacity "
-           "(half of each channel). Zombies plus live is the graph.",
+           "the live channels, and the live nodes' capacity (half of each live channel). "
+           "Zombies plus live is the graph.",
            "sum(observatory_nodes)",
            "observatory_channels - observatory_zombie_channels",
            "sum(observatory_capacity_sats)"), 8),

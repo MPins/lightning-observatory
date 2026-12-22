@@ -138,7 +138,7 @@
     {
       "type": "stat",
       "title": "Zombies",
-      "description": "Zombie nodes, left out of every other node panel (a zombie node signed neither a node_announcement nor a channel_update in the last 365 days), the channels with a zombie on at least one end, and the zombies' capacity (half of each channel).",
+      "description": "Zombie nodes, left out of every other node panel (a zombie channel is one Eclair and LDK would prune: more than 2016 blocks old, with a direction that has no channel_update or one older than 14 days; a zombie node has only zombie channels), the zombie channels, and their capacity.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -216,7 +216,7 @@
     {
       "type": "stat",
       "title": "Live",
-      "description": "Nodes that are not zombies, which every other node panel counts, the channels with no zombie on either end, and the live nodes' capacity (half of each channel). Zombies plus live is the graph.",
+      "description": "Nodes that are not zombies, which every other node panel counts, the live channels, and the live nodes' capacity (half of each live channel). Zombies plus live is the graph.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"

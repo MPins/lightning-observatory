@@ -36,12 +36,36 @@ var activeWithin = map[classify.Implementation]time.Duration{
 	classify.Unknown: 14 * 24 * time.Hour,
 }
 
-// zombieAfter is how long a node may go without signing anything, neither
-// a node_announcement nor a channel_update of its own, before it counts as
-// a zombie. Zombies are left out of every node metric and counted only in
-// the zombie families. Most mainnet zombies sit on channels that never had
-// a channel_update, which lnd's zombie pruning never examines.
-const zombieAfter = 365 * 24 * time.Hour
+// A zombie channel is one Eclair and LDK would prune: more than staleBlocks
+// old, with a direction that has no channel_update or one older than
+// staleUpdate (BOLT 7 allows pruning after two weeks). lnd and CLN keep
+// channels that never had a channel_update, so most mainnet zombies are
+// those. A zombie node has channels and all of them are zombies. Zombies are left out of every
+// node metric and counted only in the zombie families.
+const (
+	staleBlocks = 2016
+	staleUpdate = 14 * 24 * time.Hour
+)
+
+// zombieChannels returns the IDs of the zombie channels. The chain tip is
+// taken as the highest block in any short channel ID, which on mainnet is
+// at most a few blocks behind the real tip.
+func zombieChannels(g *graph.Graph, now time.Time) map[uint64]bool {
+	var tip uint64
+	for c := range g.Channels() {
+		tip = max(tip, c.ID>>40)
+	}
+	stale := func(p *graph.Policy) bool {
+		return p == nil || now.Sub(p.LastUpdate) > staleUpdate
+	}
+	z := make(map[uint64]bool)
+	for c := range g.Channels() {
+		if c.ID>>40+staleBlocks < tip && (stale(c.Node1Policy) || stale(c.Node2Policy)) {
+			z[c.ID] = true
+		}
+	}
+	return z
+}
 
 // ageBuckets are the upper bounds of the update age histogram: 1 h, 1 d,
 // 7 d and 14 d, the BOLT 7 pruning horizon.
@@ -58,8 +82,9 @@ type Geo struct {
 }
 
 // FromGraph computes the graph metrics at time now. A node's capacity is
-// half of each of its channels: each end gets half, so a node sum over
-// live and zombie nodes adds up to the network capacity.
+// half of each of its live channels; each end of a zombie channel adds
+// half to the zombie capacity, so live and zombie capacity add up to the
+// network capacity.
 func FromGraph(g *graph.Graph, now time.Time, loc Geo) []Family {
 	var (
 		reachNodes = newVec("network")
@@ -78,7 +103,7 @@ func FromGraph(g *graph.Graph, now time.Time, loc Geo) []Family {
 		policies   = newVec("disabled")
 		zombies    = newVec("implementation")
 		zombieCap  = newVec("implementation")
-		isZombie   = make(map[graph.PubKey]bool)
+		zombieChan = zombieChannels(g, now)
 		ages       = make(map[classify.Implementation]*histogram)
 		implOf     = make(map[graph.PubKey]classify.Implementation, g.NodeCount())
 		nodeCaps   []float64
@@ -105,9 +130,16 @@ func FromGraph(g *graph.Graph, now time.Time, loc Geo) []Family {
 			sats       int64
 			newest     time.Time
 			own        int
+			chans      int
+			live       bool
 			allDefault = true
 		)
 		for c := range g.ChannelsOf(n.PubKey) {
+			chans++
+			if zombieChan[c.ID] {
+				continue
+			}
+			live = true
 			sats += c.CapacitySat
 			p := c.Node1Policy
 			if c.Node2 == n.PubKey {
@@ -124,17 +156,11 @@ func FromGraph(g *graph.Graph, now time.Time, loc Geo) []Family {
 				allDefault = false
 			}
 		}
-		signed := newest
-		if n.LastUpdate.After(signed) {
-			signed = n.LastUpdate
-		}
-		half := float64(sats) / 2
-		if now.Sub(signed) >= zombieAfter {
-			isZombie[n.PubKey] = true
+		if chans > 0 && !live {
 			zombies.add(1, impl)
-			zombieCap.add(half, impl)
 			continue
 		}
+		half := float64(sats) / 2
 
 		nodes.add(1, impl, string(r.Layer))
 		if r.Conflict {
@@ -181,14 +207,22 @@ func FromGraph(g *graph.Graph, now time.Time, loc Geo) []Family {
 	var networkSats, zombieChans int64
 	for c := range g.Channels() {
 		networkSats += c.CapacitySat
-		if isZombie[c.Node1] || isZombie[c.Node2] {
+		if zombieChan[c.ID] {
 			zombieChans++
+			for _, pk := range []graph.PubKey{c.Node1, c.Node2} {
+				impl, ok := implOf[pk]
+				if !ok {
+					impl = classify.Unknown
+				}
+				zombieCap.add(float64(c.CapacitySat)/2, string(impl))
+			}
+			continue
 		}
 		for _, side := range []struct {
 			pk graph.PubKey
 			p  *graph.Policy
 		}{{c.Node1, c.Node1Policy}, {c.Node2, c.Node2Policy}} {
-			if side.p == nil || isZombie[side.pk] {
+			if side.p == nil {
 				continue
 			}
 			policies.add(1, strconv.FormatBool(side.p.Disabled))
@@ -209,7 +243,7 @@ func FromGraph(g *graph.Graph, now time.Time, loc Geo) []Family {
 		conflicts.family("observatory_classifier_conflicts",
 			"Nodes whose classifier layers point to different implementations, by the implementation chosen.", Gauge),
 		capacity.family("observatory_capacity_sats",
-			"Capacity of each implementation's nodes, half of each channel. Live and zombie capacity add up to the network capacity.", Gauge),
+			"Capacity of each implementation's nodes, half of each live channel. Live and zombie capacity add up to the network capacity.", Gauge),
 		featNodes.family("observatory_feature_nodes",
 			"Nodes announcing each feature bit, by implementation.", Gauge),
 		featCap.family("observatory_feature_capacity_sats",
@@ -225,11 +259,11 @@ func FromGraph(g *graph.Graph, now time.Time, loc Geo) []Family {
 		single("observatory_nodes_holding_half_capacity",
 			"Fewest nodes whose capacity adds up to half of the summed node capacity.", Gauge, halfHolders(nodeCaps)),
 		zombies.family("observatory_zombie_nodes",
-			"Nodes that signed neither a node_announcement nor a channel_update in the last 365 days, by implementation. They are left out of every other node metric.", Gauge),
+			"Nodes whose channels are all zombie channels, by implementation. They are left out of every other node metric.", Gauge),
 		zombieCap.family("observatory_zombie_capacity_sats",
-			"Capacity of the zombie nodes, half of each channel.", Gauge),
+			"Capacity of the zombie channels, half to the implementation of each end.", Gauge),
 		single("observatory_zombie_channels",
-			"Channels with a zombie node on at least one end.", Gauge, float64(zombieChans)),
+			"Channels more than 2016 blocks old with a direction that has no channel_update or one older than 14 days, the rule Eclair and LDK prune by.", Gauge, float64(zombieChans)),
 		single("observatory_channels", "Channels in the graph.", Gauge, float64(g.ChannelCount())),
 		single("observatory_network_capacity_sats",
 			"Capacity of all channels, each counted once.", Gauge, float64(networkSats)),

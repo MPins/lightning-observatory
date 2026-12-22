@@ -59,15 +59,18 @@ change; `v0.1.0` closes phase 1 of the [roadmap](docs/roadmap.md).
   country and per autonomous system (number and organization). A node
   with addresses in two countries or systems counts in each. No address
   is sent anywhere. Without the flags these metrics are left out.
-- Zombie nodes: a node that signed neither a `node_announcement` nor a
-  `channel_update` in the last 365 days is left out of every node metric
-  and counted only in `observatory_zombie_nodes` and
-  `observatory_zombie_capacity_sats`, by implementation.
-  `observatory_zombie_channels` counts the channels with a zombie on at
-  least one end. Channel and network capacity
-  totals still count every channel. On mainnet in
-  December 2026 this was 63% of the nodes and 2% of the capacity, mostly
-  nodes whose channels never had a `channel_update`.
+- Zombies, by the rule Eclair and LDK prune with: a channel more than 2016
+  blocks old with a direction that has no `channel_update` or one older
+  than 14 days is a zombie channel, and a node whose channels are all
+  zombies is a zombie node. lnd and CLN keep channels that never had a
+  `channel_update`. Zombie nodes are left out of every node metric and
+  zombie channels out of every live capacity, policy and update age
+  metric; they are counted in `observatory_zombie_nodes`,
+  `observatory_zombie_capacity_sats` (half of each zombie channel to each
+  end's implementation) and `observatory_zombie_channels`. Channel and
+  network capacity totals still count every channel. On mainnet in
+  December 2026 this was 65% of the nodes, a third of the channels and 3%
+  of the capacity, mostly channels that never had a `channel_update`.
 - Prometheus alert rules in `prometheus/alerts.yml`, each comparing with
   a week earlier: active nodes down more than 10% (in total and per
   implementation), disabled channel directions up more than 5 points,
