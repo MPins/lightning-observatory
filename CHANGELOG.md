@@ -4,6 +4,22 @@ Releases follow [Semantic Versioning](https://semver.org/) with Go module
 tags (`v0.1.0`). Versions stay below `v1` while the metrics may still
 change; `v0.1.0` closes phase 1 of the [roadmap](docs/roadmap.md).
 
+## Unreleased
+
+### Added
+
+- `Dockerfile` and an `observatory` service in `compose.yml`, started
+  with the `observatory` profile and configured from `.env` (see
+  `.env.example`): lnd's certificate and readonly macaroon in
+  `secrets/lnd/`, the DB-IP files in `geo/`.
+- `prometheus/prometheus.cloud.yml`: `prometheus.yml` plus a remote write
+  of the observatory's series to Grafana Cloud, chosen with
+  `PROMETHEUS_CONFIG` in `.env`. The instance ID and token are read from
+  `prometheus/secrets/`, which git ignores.
+- `grafana/dashboard.py --datasource <uid>` prints the dashboard on a fixed
+  data source, for Grafana's externally shared dashboards, which do not
+  support variables.
+
 ## v0.1.0 (2026-12-22)
 
 ### Added

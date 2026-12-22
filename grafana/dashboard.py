@@ -6,11 +6,25 @@ The JSON is not edited by hand: change this file, then run
     python3 grafana/dashboard.py
 
 and commit both. Standard library only.
+
+Grafana's externally shared (public) dashboards do not support variables,
+so for Grafana Cloud the data source is fixed instead of chosen:
+
+    python3 grafana/dashboard.py --datasource <uid> > observatory-cloud.json
+
+prints the dashboard on that data source without touching the file above.
 """
+import argparse
 import json
 import pathlib
+import sys
 
-DS = {"type": "prometheus", "uid": "${datasource}"}
+args = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+args.add_argument("--datasource", metavar="UID",
+                  help="fix the Prometheus data source and print the dashboard")
+args = args.parse_args()
+
+DS = {"type": "prometheus", "uid": args.datasource or "${datasource}"}
 # "locale" groups thousands the way the browser's language does (10.957 in
 # pt-BR, 10,957 in en). It takes no suffix, so BTC goes in the panel title.
 COUNT = "locale"
@@ -443,7 +457,12 @@ dash = {
     "annotations": {"list": []},
     "panels": panels,
 }
-out = pathlib.Path(__file__).parent / "dashboards" / "observatory.json"
-with open(out, "w") as f:
-    json.dump(dash, f, indent=2, ensure_ascii=False)
-    f.write("\n")
+if args.datasource:
+    dash["templating"] = {"list": []}
+    json.dump(dash, sys.stdout, indent=2, ensure_ascii=False)
+    sys.stdout.write("\n")
+else:
+    out = pathlib.Path(__file__).parent / "dashboards" / "observatory.json"
+    with open(out, "w") as f:
+        json.dump(dash, f, indent=2, ensure_ascii=False)
+        f.write("\n")

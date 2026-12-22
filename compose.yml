@@ -3,6 +3,10 @@
 #
 #   docker compose up -d
 #
+# On a machine that runs the observatory for good, .env (from .env.example)
+# also starts the observatory itself and can send a copy of its series to
+# Grafana Cloud.
+#
 # The containers use the host network so Prometheus can scrape the
 # observatory on localhost:9850. They listen on 127.0.0.1 only:
 #   Prometheus    http://localhost:9090
@@ -12,12 +16,33 @@
 # History lives in the prometheus-data volume, kept for 5 years.
 
 services:
+  # Started only with the observatory profile (COMPOSE_PROFILES in .env).
+  # Reads lnd's certificate and readonly macaroon from secrets/lnd and the
+  # DB-IP files from geo.
+  observatory:
+    build: .
+    image: lightning-observatory:local
+    profiles: [observatory]
+    network_mode: host
+    restart: unless-stopped
+    # The owner of secrets/lnd, so the container can read the macaroon.
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    command:
+      - --lnd.host=${LND_HOST:-localhost:10009}
+      - --lnd.tlscert=/lnd/tls.cert
+      - --lnd.macaroon=/lnd/readonly.macaroon
+      - --geo.country=/geo/dbip-country-lite.csv.gz
+      - --geo.asn=/geo/dbip-asn-lite.csv.gz
+    volumes:
+      - ./secrets/lnd:/lnd:ro
+      - ./geo:/geo:ro
+
   prometheus:
     image: prom/prometheus:v3.17.0
     network_mode: host
     restart: unless-stopped
     command:
-      - --config.file=/etc/prometheus/prometheus.yml
+      - --config.file=/etc/prometheus/${PROMETHEUS_CONFIG:-prometheus.yml}
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=5y
       - --web.listen-address=127.0.0.1:9090

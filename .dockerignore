@@ -1,0 +1,9 @@
+# .git stays in the build context: Go reads it to embed the version.
+.notes
+.env
+secrets
+geo
+legacy
+observatory
+alertmanager/secrets
+prometheus/secrets

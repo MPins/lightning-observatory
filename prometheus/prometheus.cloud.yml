@@ -1,0 +1,37 @@
+# prometheus.yml plus a copy of the observatory's series sent to Grafana
+# Cloud, for the public dashboard. compose.yml loads this file instead of
+# prometheus.yml when .env sets PROMETHEUS_CONFIG=prometheus.cloud.yml.
+# Keep the rest in step with prometheus.yml.
+#
+# The metrics instance ID and an access policy token with the
+# metrics:write scope go in secrets/grafana_cloud_user and
+# secrets/grafana_cloud_token (see README.md). The URL is the stack's
+# shared regional endpoint, shown with them in the Cloud Portal.
+
+global:
+  scrape_interval: 1m
+  evaluation_interval: 1m
+
+rule_files:
+  - alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["localhost:9093"]
+
+scrape_configs:
+  - job_name: observatory
+    static_configs:
+      - targets: ["localhost:9850"]
+
+remote_write:
+  - url: https://prometheus-prod-XX-prod-REGION.grafana.net/api/prom/push
+    basic_auth:
+      username_file: /etc/prometheus/secrets/grafana_cloud_user
+      password_file: /etc/prometheus/secrets/grafana_cloud_token
+    # Only the observatory's series, not Prometheus's own.
+    write_relabel_configs:
+      - source_labels: [job]
+        regex: observatory
+        action: keep

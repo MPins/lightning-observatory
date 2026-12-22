@@ -1,1 +1,4 @@
 /observatory
+/.env
+/secrets/
+/geo/

@@ -82,6 +82,50 @@ docker compose up -d
   [`grafana/dashboard.py`](grafana/dashboard.py): edit the script, not the
   JSON.
 
+### On a server, with a public dashboard on Grafana Cloud
+
+The same `compose.yml` can run the observatory too, and send a copy of its
+series to Grafana Cloud. History stays in the local Prometheus (5 years);
+Grafana Cloud keeps what its plan allows (13 months on Pro, 14 days on
+Free) and serves the public dashboard. Nothing on the machine listens
+outside localhost: it only connects out, to lnd and to Grafana Cloud.
+
+1. `cp .env.example .env` and set `LND_HOST` and `HOST_UID`/`HOST_GID`
+   (`id -u`, `id -g`). Without `PROMETHEUS_CONFIG` nothing leaves the
+   machine.
+   The Telegram files go in `alertmanager/secrets/` as above.
+2. lnd's `tls.cert` and `readonly.macaroon` in `secrets/lnd/`
+   (`chmod 700 secrets/lnd`, `chmod 600` the files). lnd must listen on an
+   address this machine reaches (`rpclisten`), with that IP in its
+   certificate.
+3. This month's DB-IP Lite files in `geo/`, under fixed names:
+
+   ```sh
+   m=$(date +%Y-%m)
+   curl -fL -o geo/dbip-country-lite.csv.gz https://download.db-ip.com/free/dbip-country-lite-$m.csv.gz
+   curl -fL -o geo/dbip-asn-lite.csv.gz https://download.db-ip.com/free/dbip-asn-lite-$m.csv.gz
+   ```
+
+   Repeat each month, then `docker compose restart observatory`.
+4. In the Grafana Cloud Portal, the Prometheus card's Details page shows
+   the remote write URL and the instance ID, and creates an access policy
+   token with the `metrics:write` scope. Put the URL in
+   [`prometheus/prometheus.cloud.yml`](prometheus/prometheus.cloud.yml) and
+   the other two in `prometheus/secrets/`, which git ignores:
+   `grafana_cloud_user` (the instance ID) and `grafana_cloud_token`, then
+   `chmod 644 prometheus/secrets/*` (Prometheus runs as `nobody`).
+5. `docker compose up -d --build`. `docker compose logs prometheus` shows
+   remote write errors, if any.
+6. Grafana's externally shared dashboards do not support variables, so
+   generate the dashboard on your stack's Prometheus data source (its UID
+   is in the data source's URL in Grafana Cloud) and import it:
+
+   ```sh
+   python3 grafana/dashboard.py --datasource <uid> > observatory-cloud.json
+   ```
+
+   Then share it externally from the dashboard's Share menu.
+
 ## Design
 
 A long-running Go service keeps the graph in memory and derives metrics
