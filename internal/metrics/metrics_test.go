@@ -91,7 +91,7 @@ func TestFromGraph(t *testing.T) {
 		`observatory_feature_nodes{bit="9",implementation="lnd"}`:          1,
 		`observatory_feature_nodes{bit="9",implementation="cln"}`:          1,
 		`observatory_feature_nodes{bit="31",implementation="lnd"}`:         1,
-		`observatory_feature_capacity_sats{bit="11",implementation="cln"}`: 1_200_000,
+		`observatory_feature_capacity_sats{bit="11",implementation="cln"}`: 600_000,
 		// A: newest 30 min; B: newest 3 d (< 13 d); C: 10 d (< 14 d).
 		`observatory_active_nodes{implementation="lnd"}`:     1,
 		`observatory_active_nodes{implementation="cln"}`:     1,
@@ -196,8 +196,7 @@ func TestZombies(t *testing.T) {
 		`observatory_channel_policies{disabled="false"}`:                         2,
 		`observatory_channel_update_age_seconds_count{implementation="unknown"}`: 1,
 		// A-Z and A-Y have a zombie end; A-O does not.
-		`observatory_zombie_channels`:               2,
-		`observatory_zombie_channels_capacity_sats`: 1100,
+		`observatory_zombie_channels`: 2,
 		// The graph totals still count every channel.
 		`observatory_channels`:              3,
 		`observatory_network_capacity_sats`: 1110,

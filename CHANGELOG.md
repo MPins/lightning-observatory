@@ -41,10 +41,8 @@ change; `v0.1.0` closes phase 1 of the [roadmap](docs/roadmap.md).
   `cltv_expiry_delta`, capacity of the top 10/50/100 nodes and the nodes
   holding half of it, channels and network capacity, `observatory_build_info`,
   and the observatory's own update, refresh-failure and last-refresh
-  metrics. Capacity by implementation, of zombies and of the top nodes
-  gives each end of a channel half of it, so it adds up to the network
-  capacity; reachability, feature and location capacity count a channel
-  for both of its nodes. The text format is written by
+  metrics. Every per-node capacity gives each end of a channel half of
+  it, so live and zombie capacity add up to the network capacity. The text format is written by
   `internal/metrics`, with no Prometheus library.
 - `regtest/check.sh` also compares `/metrics` with `lncli describegraph`
   and runs `promtool check metrics` on it.
@@ -59,9 +57,8 @@ change; `v0.1.0` closes phase 1 of the [roadmap](docs/roadmap.md).
   `channel_update` in the last 365 days is left out of every node metric
   and counted only in `observatory_zombie_nodes` and
   `observatory_zombie_capacity_sats`, by implementation.
-  `observatory_zombie_channels` and
-  `observatory_zombie_channels_capacity_sats` count the channels with a
-  zombie on at least one end, each once. Channel and network capacity
+  `observatory_zombie_channels` counts the channels with a zombie on at
+  least one end. Channel and network capacity
   totals still count every channel. On mainnet in
   December 2026 this was 63% of the nodes and 2% of the capacity, mostly
   nodes whose channels never had a `channel_update`.

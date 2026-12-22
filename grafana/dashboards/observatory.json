@@ -138,7 +138,7 @@
     {
       "type": "stat",
       "title": "Zombies",
-      "description": "Zombie nodes, left out of every other node panel (a zombie node signed neither a node_announcement nor a channel_update in the last 365 days), and the channels with a zombie on at least one end.",
+      "description": "Zombie nodes, left out of every other node panel (a zombie node signed neither a node_announcement nor a channel_update in the last 365 days), the channels with a zombie on at least one end, and the zombies' capacity (half of each channel).",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -167,7 +167,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "observatory_zombie_channels_capacity_sats / 1e8",
+          "expr": "sum(observatory_zombie_capacity_sats) / 1e8",
           "legendFormat": "capacity (BTC)",
           "refId": "C"
         }
@@ -216,7 +216,7 @@
     {
       "type": "stat",
       "title": "Live",
-      "description": "Nodes that are not zombies, which every other node panel counts, and the channels with no zombie on either end. Zombies plus live is the graph.",
+      "description": "Nodes that are not zombies, which every other node panel counts, the channels with no zombie on either end, and the live nodes' capacity (half of each channel). Zombies plus live is the graph.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -245,7 +245,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "(observatory_network_capacity_sats - observatory_zombie_channels_capacity_sats) / 1e8",
+          "expr": "sum(observatory_capacity_sats) / 1e8",
           "legendFormat": "capacity (BTC)",
           "refId": "C"
         }

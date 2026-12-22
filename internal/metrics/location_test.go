@@ -60,20 +60,20 @@ func TestReachabilityAndLocation(t *testing.T) {
 		`observatory_reachability_nodes{network="clearnet"}`:         2,
 		`observatory_reachability_nodes{network="tor"}`:              1,
 		`observatory_reachability_nodes{network="none"}`:             1,
-		`observatory_reachability_capacity_sats{network="both"}`:     101,
-		`observatory_reachability_capacity_sats{network="clearnet"}`: 110,
-		`observatory_reachability_capacity_sats{network="tor"}`:      10,
-		`observatory_reachability_capacity_sats{network="none"}`:     1,
+		`observatory_reachability_capacity_sats{network="both"}`:     50.5,
+		`observatory_reachability_capacity_sats{network="clearnet"}`: 55,
+		`observatory_reachability_capacity_sats{network="tor"}`:      5,
+		`observatory_reachability_capacity_sats{network="none"}`:     0.5,
 		// A counts once in Germany despite two German IPs.
 		`observatory_country_nodes{country="DE"}`:                                 2,
 		`observatory_country_nodes{country="AU"}`:                                 1,
 		`observatory_country_nodes{country="ZZ"}`:                                 1,
-		`observatory_country_capacity_sats{country="DE"}`:                         211,
-		`observatory_country_capacity_sats{country="AU"}`:                         110,
+		`observatory_country_capacity_sats{country="DE"}`:                         105.5,
+		`observatory_country_capacity_sats{country="AU"}`:                         55,
 		`observatory_country_capacity_sats{country="ZZ"}`:                         0,
 		`observatory_asn_nodes{asn="24940",as_org="Hetzner Online GmbH"}`:         2,
 		`observatory_asn_nodes{asn="13335",as_org="Cloudflare, Inc."}`:            1,
-		`observatory_asn_capacity_sats{asn="24940",as_org="Hetzner Online GmbH"}`: 211,
+		`observatory_asn_capacity_sats{asn="24940",as_org="Hetzner Online GmbH"}`: 105.5,
 	} {
 		g, ok := got[k]
 		switch {

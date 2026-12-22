@@ -146,14 +146,16 @@ place([
            "sum(observatory_nodes) + sum(observatory_zombie_nodes)",
            "observatory_channels", "observatory_network_capacity_sats"), 8),
     (block("Zombies", f"Zombie nodes, left out of every other node panel ({ZOMBIE}), "
-           "and the channels with a zombie on at least one end.",
+           "the channels with a zombie on at least one end, and the zombies' capacity "
+           "(half of each channel).",
            "sum(observatory_zombie_nodes)",
-           "observatory_zombie_channels", "observatory_zombie_channels_capacity_sats"), 8),
+           "observatory_zombie_channels", "sum(observatory_zombie_capacity_sats)"), 8),
     (block("Live", "Nodes that are not zombies, which every other node panel counts, "
-           "and the channels with no zombie on either end. Zombies plus live is the graph.",
+           "the channels with no zombie on either end, and the live nodes' capacity "
+           "(half of each channel). Zombies plus live is the graph.",
            "sum(observatory_nodes)",
            "observatory_channels - observatory_zombie_channels",
-           "(observatory_network_capacity_sats - observatory_zombie_channels_capacity_sats)"), 8),
+           "sum(observatory_capacity_sats)"), 8),
     (stat("Active nodes",
           "Live nodes with a channel_update within their implementation's refresh interval "
           "(lnd 25 h, Eclair 10 d + 1 h, CLN 13 d + 1 h, LDK and unknown 14 d).",
