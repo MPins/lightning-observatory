@@ -1656,7 +1656,7 @@
     {
       "type": "table",
       "title": "Feature bits by implementation",
-      "description": "Nodes announcing each bit (even or odd): all of them, then by the implementation the classifier gave the node.",
+      "description": "Nodes announcing each bit (even or odd): all of them, then by the implementation the classifier gave the node. In parentheses, their share of all live nodes or of that implementation's live nodes.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1667,7 +1667,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "observatory_feature_nodes",
+          "expr": "label_replace(sum by (bit, implementation) (observatory_feature_nodes), \"implementation\", \"${1}_n\", \"implementation\", \"(.*)\") or label_replace(round(1000 * sum by (bit, implementation) (observatory_feature_nodes) / on (implementation) group_left sum by (implementation) (observatory_nodes)) / 10, \"implementation\", \"${1}_pct\", \"implementation\", \"(.*)\") or label_replace(sum by (bit) (observatory_feature_nodes), \"implementation\", \"all_n\", \"\", \"\") or label_replace(round(1000 * sum by (bit) (observatory_feature_nodes) / scalar(sum(observatory_nodes))) / 10, \"implementation\", \"all_pct\", \"\", \"\")",
           "legendFormat": "__auto",
           "refId": "A",
           "instant": true,
@@ -1676,9 +1676,7 @@
         }
       ],
       "fieldConfig": {
-        "defaults": {
-          "decimals": 0
-        },
+        "defaults": {},
         "overrides": [
           {
             "matcher": {
@@ -2066,8 +2064,26 @@
                 }
               },
               {
-                "id": "unit",
-                "value": "locale"
+                "id": "custom.align",
+                "value": "right"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      " (%)": {
+                        "text": " ",
+                        "index": 0
+                      },
+                      " (null%)": {
+                        "text": " ",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
               },
               {
                 "id": "displayName",
@@ -2095,8 +2111,26 @@
                 }
               },
               {
-                "id": "unit",
-                "value": "locale"
+                "id": "custom.align",
+                "value": "right"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      " (%)": {
+                        "text": " ",
+                        "index": 0
+                      },
+                      " (null%)": {
+                        "text": " ",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
               },
               {
                 "id": "displayName",
@@ -2124,8 +2158,26 @@
                 }
               },
               {
-                "id": "unit",
-                "value": "locale"
+                "id": "custom.align",
+                "value": "right"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      " (%)": {
+                        "text": " ",
+                        "index": 0
+                      },
+                      " (null%)": {
+                        "text": " ",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
               },
               {
                 "id": "displayName",
@@ -2153,8 +2205,26 @@
                 }
               },
               {
-                "id": "unit",
-                "value": "locale"
+                "id": "custom.align",
+                "value": "right"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      " (%)": {
+                        "text": " ",
+                        "index": 0
+                      },
+                      " (null%)": {
+                        "text": " ",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
               },
               {
                 "id": "displayName",
@@ -2182,8 +2252,26 @@
                 }
               },
               {
-                "id": "unit",
-                "value": "locale"
+                "id": "custom.align",
+                "value": "right"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      " (%)": {
+                        "text": " ",
+                        "index": 0
+                      },
+                      " (null%)": {
+                        "text": " ",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
               },
               {
                 "id": "displayName",
@@ -2198,8 +2286,26 @@
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "locale"
+                "id": "custom.align",
+                "value": "right"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      " (%)": {
+                        "text": " ",
+                        "index": 0
+                      },
+                      " (null%)": {
+                        "text": " ",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
               }
             ]
           }
@@ -2215,7 +2321,8 @@
           "options": {
             "rowField": "bit",
             "columnField": "implementation",
-            "valueField": "Value"
+            "valueField": "Value",
+            "emptyValue": "null"
           }
         },
         {
@@ -2251,25 +2358,113 @@
           }
         },
         {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "all_pct",
+                "destinationType": "string"
+              },
+              {
+                "targetField": "lnd_pct",
+                "destinationType": "string"
+              },
+              {
+                "targetField": "cln_pct",
+                "destinationType": "string"
+              },
+              {
+                "targetField": "eclair_pct",
+                "destinationType": "string"
+              },
+              {
+                "targetField": "ldk_pct",
+                "destinationType": "string"
+              },
+              {
+                "targetField": "unknown_pct",
+                "destinationType": "string"
+              }
+            ]
+          }
+        },
+        {
           "id": "calculateField",
           "options": {
-            "mode": "reduceRow",
+            "mode": "template",
             "alias": "all",
-            "reduce": {
-              "reducer": "sum",
-              "include": [
-                "lnd",
-                "cln",
-                "eclair",
-                "ldk",
-                "unknown"
-              ]
+            "template": {
+              "template": "${__data.fields.all_n} (${__data.fields.all_pct}%)"
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "template",
+            "alias": "lnd",
+            "template": {
+              "template": "${__data.fields.lnd_n} (${__data.fields.lnd_pct}%)"
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "template",
+            "alias": "cln",
+            "template": {
+              "template": "${__data.fields.cln_n} (${__data.fields.cln_pct}%)"
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "template",
+            "alias": "eclair",
+            "template": {
+              "template": "${__data.fields.eclair_n} (${__data.fields.eclair_pct}%)"
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "template",
+            "alias": "ldk",
+            "template": {
+              "template": "${__data.fields.ldk_n} (${__data.fields.ldk_pct}%)"
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "template",
+            "alias": "unknown",
+            "template": {
+              "template": "${__data.fields.unknown_n} (${__data.fields.unknown_pct}%)"
             }
           }
         },
         {
           "id": "organize",
           "options": {
+            "excludeByName": {
+              "all_n": true,
+              "all_pct": true,
+              "lnd_n": true,
+              "lnd_pct": true,
+              "cln_n": true,
+              "cln_pct": true,
+              "eclair_n": true,
+              "eclair_pct": true,
+              "ldk_n": true,
+              "ldk_pct": true,
+              "unknown_n": true,
+              "unknown_pct": true
+            },
             "renameByName": {
               "bit\\implementation": "bit"
             },

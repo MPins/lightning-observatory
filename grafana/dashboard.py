@@ -208,17 +208,33 @@ place([
 
 # --- Feature bits ------------------------------------------------------
 row("Feature bits")
+# One query returns, per bit, the node count of each implementation and of
+# all of them ("<impl>_n") and its share of that implementation's live
+# nodes in percent, to one decimal ("<impl>_pct").
+FEAT = "sum by (bit, implementation) (observatory_feature_nodes)"
+FEAT_ALL = "sum by (bit) (observatory_feature_nodes)"
+FEAT_EXPR = " or ".join([
+    f'label_replace({FEAT}, "implementation", "${{1}}_n", "implementation", "(.*)")',
+    f'label_replace(round(1000 * {FEAT} / on (implementation) group_left {BY_IMPL}) / 10, '
+    '"implementation", "${1}_pct", "implementation", "(.*)")',
+    f'label_replace({FEAT_ALL}, "implementation", "all_n", "", "")',
+    f'label_replace(round(1000 * {FEAT_ALL} / scalar(sum(observatory_nodes))) / 10, '
+    '"implementation", "all_pct", "", "")',
+])
+FEAT_COLS = ["all", "lnd", "cln", "eclair", "ldk", "unknown"]
+
 place([
     # Prometheus returns the bits in no useful order, and a string sort puts
     # "11" before "5": convert the bit to a number and sort on it.
     (dict(base("table", "Feature bits by implementation",
                "Nodes announcing each bit (even or odd): all of them, then by the implementation "
-               "the classifier gave the node.",
-               [tgt("observatory_feature_nodes", instant=True, fmt="table")], decimals=0),
+               "the classifier gave the node. In parentheses, their share of all live nodes or "
+               "of that implementation's live nodes.",
+               [tgt(FEAT_EXPR, instant=True, fmt="table")]),
           transformations=[
               {"id": "groupingToMatrix",
                "options": {"rowField": "bit", "columnField": "implementation",
-                           "valueField": "Value"}},
+                           "valueField": "Value", "emptyValue": "null"}},
               {"id": "convertFieldType", "options": {"conversions": [
                   {"targetField": "bit\\implementation", "destinationType": "number"}]}},
               {"id": "sortBy", "options": {"sort": [{"field": "bit\\implementation"}]}},
@@ -226,13 +242,23 @@ place([
               # name the unknown bits, only match strings.
               {"id": "convertFieldType", "options": {"conversions": [
                   {"targetField": "bit\\implementation", "destinationType": "string"}]}},
+              # As text the shares keep the one decimal the query rounded
+              # to; as numbers Grafana would show 0.2 as "0.200".
+              {"id": "convertFieldType", "options": {"conversions": [
+                  {"targetField": f"{c}_pct", "destinationType": "string"} for c in FEAT_COLS]}},
+          ] + [
+              # "count (share%)". A bit no node of the column announces
+              # gives " (null%)", which a value mapping blanks.
               {"id": "calculateField", "options": {
-                  "mode": "reduceRow", "alias": "all",
-                  "reduce": {"reducer": "sum", "include": ["lnd", "cln", "eclair", "ldk", "unknown"]}}},
+                  "mode": "template", "alias": c,
+                  "template": {"template": f"${{__data.fields.{c}_n}} (${{__data.fields.{c}_pct}}%)"}}}
+              for c in FEAT_COLS
+          ] + [
               {"id": "organize", "options": {
+                  "excludeByName": {f"{c}_{k}": True for c in FEAT_COLS for k in ("n", "pct")},
                   "renameByName": {"bit\\implementation": "bit"},
-                  "indexByName": {"bit\\implementation": 0, "all": 1, "lnd": 2, "cln": 3,
-                                  "eclair": 4, "ldk": 5, "unknown": 6}}}],
+                  "indexByName": {"bit\\implementation": 0,
+                                  **{c: i + 1 for i, c in enumerate(FEAT_COLS)}}}}],
           options={"showHeader": True, "cellHeight": "sm"}), 24),
 ], 10)
 
@@ -381,15 +407,19 @@ for p in panels:
 IMPL_DOTS = {"lnd": "🔵", "cln": "🟡", "eclair": "🟢", "ldk": "🟣", "unknown": "⚪"}
 for p in panels:
     if p.get("title") == "Feature bits by implementation":
+        blank = {"id": "mappings", "value": [
+            {"type": "value", "options": {" (%)": {"text": " ", "index": 0},
+                                          " (null%)": {"text": " ", "index": 1}}}]}
         p["fieldConfig"]["overrides"] += [
             {"matcher": {"id": "byName", "options": impl},
              "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": c}},
                             {"id": "custom.cellOptions", "value": {"type": "color-text"}},
-                            {"id": "unit", "value": COUNT},
+                            {"id": "custom.align", "value": "right"},
+                            blank,
                             {"id": "displayName", "value": f"{IMPL_DOTS[impl]} {impl}"}]}
             for impl, c in IMPL_COLORS.items()] + [
             {"matcher": {"id": "byName", "options": "all"},
-             "properties": [{"id": "unit", "value": COUNT}]}]
+             "properties": [{"id": "custom.align", "value": "right"}, blank]}]
 
 dash = {
     "title": "Lightning Observatory",
