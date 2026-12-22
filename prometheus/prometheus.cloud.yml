@@ -26,7 +26,7 @@ scrape_configs:
       - targets: ["localhost:9850"]
 
 remote_write:
-  - url: https://prometheus-prod-XX-prod-REGION.grafana.net/api/prom/push
+  - url: https://prometheus-prod-40-prod-sa-east-1.grafana.net/api/prom/push
     basic_auth:
       username_file: /etc/prometheus/secrets/grafana_cloud_user
       password_file: /etc/prometheus/secrets/grafana_cloud_token
