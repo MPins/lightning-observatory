@@ -222,6 +222,10 @@ place([
               {"id": "convertFieldType", "options": {"conversions": [
                   {"targetField": "bit\\implementation", "destinationType": "number"}]}},
               {"id": "sortBy", "options": {"sort": [{"field": "bit\\implementation"}]}},
+              # Back to text once sorted: Grafana's regex mappings, which
+              # name the unknown bits, only match strings.
+              {"id": "convertFieldType", "options": {"conversions": [
+                  {"targetField": "bit\\implementation", "destinationType": "string"}]}},
               {"id": "calculateField", "options": {
                   "mode": "reduceRow", "alias": "all",
                   "reduce": {"reducer": "sum", "include": ["lnd", "cln", "eclair", "ldk", "unknown"]}}},
@@ -337,7 +341,7 @@ FEATURES = {0: "data_loss_protect", 4: "upfront_shutdown_script", 6: "gossip_que
             46: "scid_alias", 50: "zeroconf", 54: "keysend", 60: "simple_close",
             62: "splice", 80: "simple_taproot", 260: "experimental_accountability",
             2022: "script_enforced_lease",
-            20: "anchor_outputs (deprecated)", 40: "zero_fee_commitments",
+            20: "anchor_outputs, deprecated", 40: "zero_fee_commitments",
             66: "onion_messages_only_channels", 104: "shutdown_wrong_funding",
             140: "zero_fee_commitments_staging", 148: "trampoline_payment_prototype",
             152: "async_payment_prototype / htlc_hold", 154: "splice_prototype",
@@ -352,9 +356,15 @@ for p in panels:
                     str(b): {"text": f"{b} · {name} ({'optional' if b % 2 else 'required'})",
                              "index": i}
                     for i, (b, name) in enumerate(
-                        (bit + odd, n) for bit, n in FEATURES.items() for odd in (0, 1))}}]},
+                        (bit + odd, n) for bit, n in FEATURES.items() for odd in (0, 1))}}] +
+                    # Bits outside FEATURES: Grafana tries the mappings in
+                    # order, so these only catch what the table above misses.
+                    # They need the bit as text (see the transformations).
+                    [{"type": "regex", "options": {"pattern": f"^([0-9]*[{d}])$", "result": {
+                        "text": f"$1 · unknown feature bit ({kind})", "index": 1000 + i}}}
+                     for i, (d, kind) in enumerate([("13579", "optional"), ("02468", "required")])]},
                 {"id": "custom.align", "value": "left"},
-                {"id": "custom.width", "value": 320}]})
+                {"id": "custom.width", "value": 380}]})
 
 # One color per implementation in every panel split by implementation.
 IMPL_COLORS = {"lnd": "blue", "cln": "yellow", "eclair": "green", "ldk": "purple",

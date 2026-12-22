@@ -1909,11 +1909,11 @@
                         "index": 53
                       },
                       "20": {
-                        "text": "20 · anchor_outputs (deprecated) (required)",
+                        "text": "20 · anchor_outputs, deprecated (required)",
                         "index": 54
                       },
                       "21": {
-                        "text": "21 · anchor_outputs (deprecated) (optional)",
+                        "text": "21 · anchor_outputs, deprecated (optional)",
                         "index": 55
                       },
                       "40": {
@@ -2013,6 +2013,26 @@
                         "index": 79
                       }
                     }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^([0-9]*[13579])$",
+                      "result": {
+                        "text": "$1 · unknown feature bit (optional)",
+                        "index": 1000
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^([0-9]*[02468])$",
+                      "result": {
+                        "text": "$1 · unknown feature bit (required)",
+                        "index": 1001
+                      }
+                    }
                   }
                 ]
               },
@@ -2022,7 +2042,7 @@
               },
               {
                 "id": "custom.width",
-                "value": 320
+                "value": 380
               }
             ]
           },
@@ -2215,6 +2235,17 @@
             "sort": [
               {
                 "field": "bit\\implementation"
+              }
+            ]
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "bit\\implementation",
+                "destinationType": "string"
               }
             ]
           }
