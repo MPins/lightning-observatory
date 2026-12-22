@@ -193,7 +193,7 @@ place([
     (bars("Classifier layer",
           "Which layer decided each node: feature bits, channel policy, or announcement "
           "(color and alias). \"none\" is unknown.",
-          [tgt("sum by (implementation, layer) (observatory_nodes)",
+          [tgt("sort_desc(sum by (implementation, layer) (observatory_nodes))",
                "{{implementation}} · {{layer}}", instant=True)], decimals=0), 8),
     (ts("Classifier conflicts",
         "Nodes where another layer pointed to a different implementation than the one chosen. "

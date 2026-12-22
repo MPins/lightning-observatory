@@ -1326,7 +1326,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (implementation, layer) (observatory_nodes)",
+          "expr": "sort_desc(sum by (implementation, layer) (observatory_nodes))",
           "legendFormat": "{{implementation}} · {{layer}}",
           "refId": "A",
           "instant": true,
