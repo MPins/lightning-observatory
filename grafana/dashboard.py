@@ -324,8 +324,10 @@ panels[-1]["options"]["wideLayout"] = False
 panels[-3]["options"]["graphMode"] = "none"
 
 # Feature names from the table in docs/fingerprints.md (BOLT 9 plus the
-# implementation-specific bits); both bits of a pair share a name. BOLT 9:
-# the even bit means required, the odd bit optional.
+# implementation-specific bits) and, for bits outside it, from where lnd
+# (lnwire/features.go), CLN (common/features.h), Eclair (Features.scala) and
+# LDK (lightning-types/src/features.rs) define them; both bits of a pair
+# share a name. BOLT 9: the even bit means required, the odd bit optional.
 FEATURES = {0: "data_loss_protect", 4: "upfront_shutdown_script", 6: "gossip_queries",
             8: "var_onion_optin", 10: "gossip_queries_ex", 12: "static_remotekey",
             14: "payment_secret", 16: "basic_mpp", 18: "large_channels",
@@ -334,7 +336,13 @@ FEATURES = {0: "data_loss_protect", 4: "upfront_shutdown_script", 6: "gossip_que
             38: "onion_messages", 42: "provide_storage", 44: "channel_type",
             46: "scid_alias", 50: "zeroconf", 54: "keysend", 60: "simple_close",
             62: "splice", 80: "simple_taproot", 260: "experimental_accountability",
-            2022: "script_enforced_lease"}
+            2022: "script_enforced_lease",
+            20: "anchor_outputs (deprecated)", 40: "zero_fee_commitments",
+            66: "onion_messages_only_channels", 104: "shutdown_wrong_funding",
+            140: "zero_fee_commitments_staging", 148: "trampoline_payment_prototype",
+            152: "async_payment_prototype / htlc_hold", 154: "splice_prototype",
+            160: "rbf_coop_close_staging", 180: "simple_taproot_staging",
+            258: "dns_resolver", 728: "lsps", 2024: "simple_taproot_overlay"}
 for p in panels:
     if p.get("title") == "Feature bits by implementation":
         p["fieldConfig"]["overrides"].append({

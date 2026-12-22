@@ -1907,6 +1907,110 @@
                       "2023": {
                         "text": "2023 · script_enforced_lease (optional)",
                         "index": 53
+                      },
+                      "20": {
+                        "text": "20 · anchor_outputs (deprecated) (required)",
+                        "index": 54
+                      },
+                      "21": {
+                        "text": "21 · anchor_outputs (deprecated) (optional)",
+                        "index": 55
+                      },
+                      "40": {
+                        "text": "40 · zero_fee_commitments (required)",
+                        "index": 56
+                      },
+                      "41": {
+                        "text": "41 · zero_fee_commitments (optional)",
+                        "index": 57
+                      },
+                      "66": {
+                        "text": "66 · onion_messages_only_channels (required)",
+                        "index": 58
+                      },
+                      "67": {
+                        "text": "67 · onion_messages_only_channels (optional)",
+                        "index": 59
+                      },
+                      "104": {
+                        "text": "104 · shutdown_wrong_funding (required)",
+                        "index": 60
+                      },
+                      "105": {
+                        "text": "105 · shutdown_wrong_funding (optional)",
+                        "index": 61
+                      },
+                      "140": {
+                        "text": "140 · zero_fee_commitments_staging (required)",
+                        "index": 62
+                      },
+                      "141": {
+                        "text": "141 · zero_fee_commitments_staging (optional)",
+                        "index": 63
+                      },
+                      "148": {
+                        "text": "148 · trampoline_payment_prototype (required)",
+                        "index": 64
+                      },
+                      "149": {
+                        "text": "149 · trampoline_payment_prototype (optional)",
+                        "index": 65
+                      },
+                      "152": {
+                        "text": "152 · async_payment_prototype / htlc_hold (required)",
+                        "index": 66
+                      },
+                      "153": {
+                        "text": "153 · async_payment_prototype / htlc_hold (optional)",
+                        "index": 67
+                      },
+                      "154": {
+                        "text": "154 · splice_prototype (required)",
+                        "index": 68
+                      },
+                      "155": {
+                        "text": "155 · splice_prototype (optional)",
+                        "index": 69
+                      },
+                      "160": {
+                        "text": "160 · rbf_coop_close_staging (required)",
+                        "index": 70
+                      },
+                      "161": {
+                        "text": "161 · rbf_coop_close_staging (optional)",
+                        "index": 71
+                      },
+                      "180": {
+                        "text": "180 · simple_taproot_staging (required)",
+                        "index": 72
+                      },
+                      "181": {
+                        "text": "181 · simple_taproot_staging (optional)",
+                        "index": 73
+                      },
+                      "258": {
+                        "text": "258 · dns_resolver (required)",
+                        "index": 74
+                      },
+                      "259": {
+                        "text": "259 · dns_resolver (optional)",
+                        "index": 75
+                      },
+                      "728": {
+                        "text": "728 · lsps (required)",
+                        "index": 76
+                      },
+                      "729": {
+                        "text": "729 · lsps (optional)",
+                        "index": 77
+                      },
+                      "2024": {
+                        "text": "2024 · simple_taproot_overlay (required)",
+                        "index": 78
+                      },
+                      "2025": {
+                        "text": "2025 · simple_taproot_overlay (optional)",
+                        "index": 79
                       }
                     }
                   }
