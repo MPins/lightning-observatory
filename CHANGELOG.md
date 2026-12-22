@@ -4,7 +4,7 @@ Releases follow [Semantic Versioning](https://semver.org/) with Go module
 tags (`v0.1.0`). Versions stay below `v1` while the metrics may still
 change; `v0.1.0` closes phase 1 of the [roadmap](docs/roadmap.md).
 
-## Unreleased
+## v0.1.0 (2026-12-22)
 
 ### Added
 
@@ -48,8 +48,8 @@ change; `v0.1.0` closes phase 1 of the [roadmap](docs/roadmap.md).
   holding half of it, channels and network capacity, `observatory_build_info`,
   and the observatory's own update, refresh-failure and last-refresh
   metrics. Every per-node capacity gives each end of a channel half of
-  it, so live and zombie capacity add up to the network capacity. The text format is written by
-  `internal/metrics`, with no Prometheus library.
+  it, so live and zombie capacity add up to the network capacity. The text
+  format is written by `internal/metrics`, with no Prometheus library.
 - `regtest/check.sh` also compares `/metrics` with `lncli describegraph`
   and runs `promtool check metrics` on it.
 - Reachability metrics: nodes and capacity announcing Tor only, clearnet
