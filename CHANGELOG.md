@@ -4,6 +4,20 @@ Releases follow [Semantic Versioning](https://semver.org/) with Go module
 tags (`v0.1.0`). Versions stay below `v1` while the metrics may still
 change; `v0.1.0` closes phase 1 of the [roadmap](docs/roadmap.md).
 
+## v0.1.2 (2026-12-23)
+
+### Added
+
+- A header on the dashboard that links the repository. Externally shared
+  dashboards leave out the dashboard links, so the Source link never
+  reached them.
+
+### Fixed
+
+- Stat sparklines start at zero. Scaled from the series' minimum, a change
+  of a few nodes in thousands drew a sawtooth across the Active nodes
+  panel.
+
 ## v0.1.1 (2026-12-22)
 
 ### Added
