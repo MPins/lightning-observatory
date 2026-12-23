@@ -144,6 +144,17 @@ def pie(title, desc, targets):
 
 BY_IMPL = "sum by (implementation) (observatory_nodes)"
 
+# Shared dashboards leave out the dashboard links, so the header says
+# where the source is.
+place([
+    ({"type": "text", "title": "", "datasource": DS,
+      "options": {"mode": "markdown", "content":
+                  "The public Lightning graph as one lnd node sees it. Source code, how each "
+                  "number is computed, and how to run your own: "
+                  "[github.com/MPins/lightning-observatory]"
+                  "(https://github.com/MPins/lightning-observatory)."}}, 24),
+], 2)
+
 # --- Network -----------------------------------------------------------
 row("Network")
 ZOMBIE = ("a zombie channel is one Eclair and LDK would prune: more than 2016 blocks "
