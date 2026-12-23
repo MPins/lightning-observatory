@@ -94,6 +94,9 @@ def stat(title, desc, expr, unit=None, decimals=None, thresholds=None, mappings=
                         "colorMode": "value", "graphMode": "area", "textMode": text_mode,
                         "justifyMode": "auto", "orientation": "auto"}
         d = p["fieldConfig"]["defaults"]
+        # The sparkline starts at zero, so a change of a few nodes in
+        # thousands stays a flat line instead of filling the panel.
+        d["min"] = 0
         d["color"] = {"mode": "thresholds"}
         d["thresholds"] = {"mode": "absolute", "steps": thresholds or [{"color": "blue", "value": None}]}
         if mappings:

@@ -98,6 +98,7 @@
         "defaults": {
           "unit": "locale",
           "decimals": 0,
+          "min": 0,
           "color": {
             "mode": "thresholds"
           },
@@ -176,6 +177,7 @@
         "defaults": {
           "unit": "locale",
           "decimals": 0,
+          "min": 0,
           "color": {
             "mode": "thresholds"
           },
@@ -254,6 +256,7 @@
         "defaults": {
           "unit": "locale",
           "decimals": 0,
+          "min": 0,
           "color": {
             "mode": "thresholds"
           },
@@ -314,6 +317,7 @@
         "defaults": {
           "unit": "locale",
           "decimals": 0,
+          "min": 0,
           "color": {
             "mode": "thresholds"
           },
@@ -374,6 +378,7 @@
         "defaults": {
           "unit": "percentunit",
           "decimals": 1,
+          "min": 0,
           "color": {
             "mode": "thresholds"
           },
@@ -434,6 +439,7 @@
         "defaults": {
           "unit": "locale",
           "decimals": 0,
+          "min": 0,
           "color": {
             "mode": "thresholds"
           },
@@ -3255,6 +3261,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "locale",
+          "min": 0,
           "color": {
             "mode": "thresholds"
           },
@@ -3332,6 +3339,7 @@
         "defaults": {
           "unit": "s",
           "decimals": 0,
+          "min": 0,
           "color": {
             "mode": "thresholds"
           },
@@ -3396,6 +3404,7 @@
         "defaults": {
           "unit": "locale",
           "decimals": 0,
+          "min": 0,
           "color": {
             "mode": "thresholds"
           },
@@ -3460,6 +3469,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "locale",
+          "min": 0,
           "color": {
             "mode": "thresholds"
           },
