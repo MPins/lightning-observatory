@@ -2,7 +2,12 @@
 
 An observatory for the public Lightning Network graph. It watches the
 graph continuously and exports metrics to Prometheus, with Grafana
-dashboards and alert rules on top:
+dashboards and alert rules on top.
+
+**[Live dashboard](https://pins.grafana.net/public-dashboards/ee75235cb5e54d1d9c10b543937cc9ca)**:
+mainnet, as one lnd node sees it, updated every minute.
+
+It shows:
 
 - **Implementation mix.** Which implementation each node runs (LND, Core
   Lightning, Eclair, LDK), by node count and by capacity.
